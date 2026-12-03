@@ -7,12 +7,18 @@ import {
   Settings,
   Activity,
   CheckCircle2,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { formatTanggal } from "@/components/shared/mock-data";
 import { useSupabaseUsers, useActivityLog } from "@/components/shared/use-supabase-data";
+import {
+  kategoriLog,
+  kategoriWarnaDot,
+  labelKategori,
+} from "@/components/shared/log-aktivitas";
 import { DataError } from "@/components/shared/data-state";
 import { AdminPageSkeleton } from "@/components/shared/skeletons/admin";
 import { cn } from "@/lib/utils";
@@ -210,40 +216,63 @@ export default function AdminPage() {
         {/* Log Sistem */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-primary" />
-              Log Aktivitas Terbaru
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-primary" />
+                Log Aktivitas Terbaru
+              </CardTitle>
+              <Link href="/admin/log-aktivitas">
+                <Button variant="ghost" size="sm">
+                  Lihat Semua Log
+                </Button>
+              </Link>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               {loadingLogs ? (
                 <p className="text-sm text-slate-400 italic">Memuat log aktivitas...</p>
               ) : (
-                logs && logs.length > 0 ? logs.slice(0, 6).map((log) => {
-                  return (
-                    <div key={log.id} className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
-                      <div className={cn(
-                        "w-2 h-2 rounded-full mt-2 shrink-0",
-                        log.aksi === "DELETE" ? "bg-rose-500" : 
-                        log.aksi === "UPDATE" ? "bg-amber-500" : 
-                        "bg-blue-500"
-                      )} />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-slate-700 font-medium">
-                          {log.aksi} pada {log.target}
-                        </p>
-                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-                          {log.detail}
-                        </p>
-                        <p className="text-xs text-slate-400 mt-1">
-                          {formatTanggal(log.tanggal)} • {findUsername(log.userId)}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                }) : (
-                  <p className="text-sm text-slate-400 italic">Belum ada aktivitas tercatat.</p>
+                logs && logs.length > 0 ? (
+                  <div className="space-y-3">
+                    {logs.slice(0, 6).map((log) => {
+                      const kategori = kategoriLog(log);
+                      const dotColor =
+                        kategoriWarnaDot[
+                          kategori as Exclude<keyof typeof kategoriWarnaDot, "Semua">
+                        ] ?? "bg-slate-400";
+                      return (
+                        <Link
+                          key={log.id}
+                          href={`/admin/log-aktivitas/${log.id}`}
+                          className="group flex items-start gap-3 rounded-lg border border-transparent bg-slate-50 p-3 transition-colors hover:border-primary/30 hover:bg-slate-100"
+                        >
+                          <div className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", dotColor)} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-slate-700 group-hover:text-slate-900">
+                              {log.aksi} pada {log.target}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
+                              {log.detail}
+                            </p>
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                              <p className="text-xs text-slate-400">
+                                {formatTanggal(log.tanggal)} • {findUsername(log.userId)}
+                              </p>
+                              <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                                {labelKategori(kategori)}
+                                <ArrowRight className="h-3 w-3" />
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400 italic">
+                    Belum ada aktivitas tercatat.
+                  </p>
                 )
               )}
             </div>

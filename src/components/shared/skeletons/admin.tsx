@@ -88,13 +88,15 @@ export function AdminPageSkeleton() {
           </SkeletonCardContent>
         </div>
 
-        {/* Log Aktivitas Terbaru — Card > CardHeader + CardContent */}
+        {/* Log Aktivitas Terbaru — Card > CardHeader (judul + tombol "Lihat Semua Log") + CardContent */}
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <SkeletonCardHeader>
+          <SkeletonCardHeader className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Skeleton className="h-5 w-5" />
               <Skeleton className="h-5 w-40" />
             </div>
+            {/* Tombol ghost size sm (h-8 px-3) */}
+            <Skeleton className="h-8 w-32 rounded-lg border border-slate-200" />
           </SkeletonCardHeader>
           <SkeletonCardContent>
             <div className="space-y-3">
