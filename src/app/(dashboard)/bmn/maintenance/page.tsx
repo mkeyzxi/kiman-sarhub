@@ -15,7 +15,8 @@ import { usePagination } from "@/hooks/use-pagination";
 import { formatTanggal, labelModelAset } from "@/components/shared/mock-data";
 import { useTicketsCombined, hapusTiket } from "@/components/shared/ticket-store";
 import { useAsets, useSupabaseUsers } from "@/components/shared/use-supabase-data";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
+import { BmnMaintenancePageSkeleton } from "@/components/shared/skeletons/bmn-maintenance";
 import { cn } from "@/lib/utils";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
 
@@ -167,7 +168,7 @@ export default function TiketMaintenancePage() {
 
   // Early return SETELAH semua hooks dipanggil
   if (loading) {
-    return <DataLoading label="Memuat antrean tiket maintenance…" />;
+    return <BmnMaintenancePageSkeleton />;
   }
   if (error) {
     return (

@@ -42,11 +42,12 @@ import type {
   LogbookMapped,
   PengisianBbmMapped,
 } from "@/components/shared/supabase-mock-mapper";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
 import {
   ResponsiveTable,
   type ResponsiveField,
 } from "@/components/shared/responsive-table";
+import { OperatorPageSkeleton } from "@/components/shared/skeletons/operator";
 
 // ─── Helper dasar ────────────────────────────────────────────────────────────
 
@@ -1255,7 +1256,7 @@ export default function OperatorPage() {
   };
 
   if (loading) {
-    return <DataLoading label="Memuat dashboard operasional…" />;
+    return <OperatorPageSkeleton />;
   }
   if (error) {
     return (

@@ -14,6 +14,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
 import { cn } from "@/lib/utils";
+import { AdminPenggunaPageSkeleton } from "@/components/shared/skeletons/admin-pengguna";
 import type { UserProfile } from "@/types/supabase";
 
 function StatCard({ label, value, icon: Icon, iconBg, iconColor, subText }: {
@@ -144,14 +145,7 @@ export default function PenggunaPage() {
 
   // Early return setelah semua hooks
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-          <p className="text-sm text-slate-500">Memuat data pengguna...</p>
-        </div>
-      </div>
-    );
+    return <AdminPenggunaPageSkeleton />;
   }
 
   if (error) {

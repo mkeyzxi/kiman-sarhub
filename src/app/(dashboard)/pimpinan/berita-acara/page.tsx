@@ -9,7 +9,8 @@ import { ResponsiveTable } from "@/components/shared/responsive-table";
 import { formatTanggal } from "@/components/shared/mock-data";
 import { cn } from "@/lib/utils";
 import { useAsets, useBeritaAcara } from "@/components/shared/use-supabase-data";
-import { DataLoading, DataError, DataEmpty } from "@/components/shared/data-state";
+import { DataError, DataEmpty } from "@/components/shared/data-state";
+import { PimpinanBeritaAcaraPageSkeleton } from "@/components/shared/skeletons/pimpinan-berita-acara";
 import type { BeritaAcaraMapped } from "@/components/shared/supabase-mock-mapper";
 import { usePagination } from "@/hooks/use-pagination";
 
@@ -77,7 +78,7 @@ export default function BeritaAcaraPimpinanPage() {
   }, [tokenScroll]);
 
   if (loading) {
-    return <DataLoading label="Memuat berita acara…" />;
+    return <PimpinanBeritaAcaraPageSkeleton />;
   }
   if (error) {
     return (

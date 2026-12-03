@@ -41,7 +41,8 @@ import {
 } from "@/components/shared/logbook-store";
 import { useAsets, useLogbooks } from "@/components/shared/use-supabase-data";
 import { useSesiUser } from "@/components/shared/use-session";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
+import { LogbookPageSkeleton } from "@/components/shared/skeletons/operator-logbook";
 
 // ─── Komponen ────────────────────────────────────────────────────────────────
 function StatCard({ label, value, icon: Icon, iconBg, iconColor, subText }: {
@@ -253,7 +254,7 @@ export default function LogbookPerjalananPage() {
 
   // Early return SETELAH semua hooks dipanggil
   if (loading) {
-    return <DataLoading label="Memuat logbook perjalanan…" />;
+    return <LogbookPageSkeleton />;
   }
   if (error) {
     return (

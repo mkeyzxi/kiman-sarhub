@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { formatTanggal } from "@/components/shared/mock-data";
 import { useSupabaseUsers, useActivityLog } from "@/components/shared/use-supabase-data";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
+import { AdminPageSkeleton } from "@/components/shared/skeletons/admin";
 import { cn } from "@/lib/utils";
 
 // ─── Data untuk halaman setting ──────────────────────────────────────────────
@@ -108,7 +109,7 @@ export default function AdminPage() {
   }
 
   if (loading) {
-    return <DataLoading label="Memuat statistik pengguna…" />;
+    return <AdminPageSkeleton />;
   }
   if (error) {
     return (

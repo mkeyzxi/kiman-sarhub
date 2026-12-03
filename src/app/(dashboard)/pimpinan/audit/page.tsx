@@ -10,13 +10,14 @@ import { SortControl } from "@/components/ui/sort-control";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
 import {
   useAuditKepatuhan,
   hitungRingkasanAudit,
   labelPeriode,
   type BarisAuditKepatuhan,
 } from "@/components/shared/use-supabase-data";
+import { PimpinanAuditPageSkeleton } from "@/components/shared/skeletons/pimpinan-audit";
 
 function getSkorColor(skor: number): string {
   if (skor >= 90) return "text-emerald-600";
@@ -195,7 +196,7 @@ export default function AuditPage() {
 
   // Early return setelah semua hooks
   if (loading) {
-    return <DataLoading label="Memuat pemantauan kepatuhan…" />;
+    return <PimpinanAuditPageSkeleton />;
   }
   if (error) {
     return (
