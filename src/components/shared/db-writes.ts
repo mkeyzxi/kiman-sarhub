@@ -9,6 +9,7 @@
  */
 
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { currentActorNip } from "./activity-logger";
 import type { InputAset } from "@/components/shared/mock-data";
 import { nupSimpan } from "@/components/shared/mock-data";
 import type {
@@ -52,10 +53,10 @@ export async function insertLog(
   nip?: string
 ): Promise<void> {
   const supa = getSupabaseBrowserClient();
-  // NIP adalah user_id di tabel activity_log (FK ke users.nip)
+  const user_id = nip || currentActorNip() || null;
   const { error } = await supa.from("activity_log").insert({
     id: crypto.randomUUID(),
-    user_id: nip || null,
+    user_id,
     aksi,
     target,
     detail,

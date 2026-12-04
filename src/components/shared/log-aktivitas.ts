@@ -13,6 +13,77 @@
 import type { LogAktivitasMapped } from "@/components/shared/supabase-mock-mapper";
 import type { UserRole } from "@/types/supabase";
 
+// ─── Kata kerja log (vocabulary terpusat) ──────────────────────────────────
+//
+// Nilai kolom `activity_log.aksi` yang diterima sistem. Halaman daftar &
+// detail memetakannya lewat `labelAksi`. `CREATE`/`UPDATE`/`DELETE` adalah
+// aksi CRUD; `LOGIN`/`LOGOUT`/`FAILED_LOGIN` adalah aksi autentikasi.
+
+export type LogAksi =
+  | "CREATE"
+  | "UPDATE"
+  | "DELETE"
+  | "LOGIN"
+  | "LOGOUT"
+  | "FAILED_LOGIN"
+  | (string & {});
+
+/**
+ * Pembuat `detail` terstruktur untuk log aktivitas.
+ *
+ * Kolom `detail` di `activity_log` menyimpan teks bebas. Untuk menampilkan
+ * perbandingan data lama vs baru (atau ID yang dihapus) di halaman detail,
+ * kita susun `detail` menjadi:  `<ringkasan>  <payload-JSON>`
+ * di mana payload JSON diekstrak `payloadDetail()` di halaman detail.
+ *
+ * Hasil tetap ramah manusia (ringkasan di depan) sekaligus mesin
+ * (JSON di belakang) → tampilan daftar & detail konsisten.
+ */
+export interface LogDetailPayload {
+  /** Aksi CRUD yang dicatat (CREATE/UPDATE/DELETE/...). */
+  aksi: LogAksi;
+  /** Nama tabel/modul target, mis. "users", "asets", "berita_acara". */
+  target: string;
+  /** Baris data SEBELUM perubahan (null untuk CREATE). */
+  before?: unknown | null;
+  /** Baris data SETELAH perubahan (null untuk DELETE). */
+  after?: unknown | null;
+  /** ID baris yang terdampak (dipakai utk DELETE & sebagai kunci). */
+  recordId?: string;
+  /** Catatan bebas tambahan (opsional). */
+  catatan?: string;
+}
+
+/**
+ * Susun string `detail` untuk `activity_log.detail`.
+ * Ringkasan singkat + payload JSON (sebelum/sesudah) yang bisa di-parse
+ * halaman detail.
+ */
+export function buildLogDetail(p: LogDetailPayload): string {
+  const ringkasan =
+    p.aksi === "CREATE"
+      ? `${p.target} baru dibuat`
+      : p.aksi === "UPDATE"
+        ? `${p.target} diperbarui`
+        : p.aksi === "DELETE"
+          ? `${p.target} dihapus`
+          : `${p.target} — ${p.aksi}`;
+
+  const payload: Record<string, unknown> = {};
+  // Hanya sertakan field yang relevan agar JSON ringkas.
+  if (p.before !== undefined && p.before !== null)
+    payload.sebelum = p.before;
+  if (p.after !== undefined && p.after !== null)
+    payload.sesudah = p.after;
+  if (p.recordId) payload.id = p.recordId;
+  if (p.catatan) payload.catatan = p.catatan;
+
+  // Sertakan JSON hanya bila ada isi, agar detail tidak membengkak.
+  const adaPayload = Object.keys(payload).length > 0;
+  const json = adaPayload ? ` ${JSON.stringify(payload)}` : "";
+  return `${ringkasan}${json}`;
+}
+
 /** Kategori modul log yang bisa difilter. */
 export type LogKategori =
   | "Semua"
@@ -127,6 +198,8 @@ export function labelAksi(aksi: string): string {
   const map: Record<string, string> = {
     LOGIN: "Masuk (Login)",
     LOGOUT: "Keluar (Logout)",
+    FAILED_LOGIN: "Login Gagal",
+    CREATE: "Buat Baru",
     INSERT: "Buat Baru",
     UPDATE: "Perbarui",
     DELETE: "Hapus",

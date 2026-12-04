@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import type { Database, UserUpdate } from "@/types/supabase";
 import { getAuthenticatedUser } from "@/lib/supabase-server";
+import { logUpdateServer, logDeleteServer, nipDariUser } from "@/lib/activity-logger-server";
 
 // Server-side Supabase client dengan service_role key (bypass RLS).
 // Dibuat lazily — modul harus aman dievaluasi oleh worker build (env tidak
@@ -214,6 +215,29 @@ export async function PUT(
         .eq("id", id);
     }
 
+    // ── Catat aktivitas UPDATE ke activity_log ────────────────────────
+    await logUpdateServer("users", {
+      before: {
+        id,
+        nama: data.nama,
+        nip: data.nip,
+        email: data.email,
+        role: data.role,
+        aktif: data.aktif,
+      },
+      after: {
+        id,
+        nama: nama ?? data.nama,
+        nip: normalizeNip ?? data.nip,
+        email: email ?? authEmailToUpdate ?? data.email,
+        role: role ?? data.role,
+        aktif: aktif ?? data.aktif,
+      },
+      recordId: id,
+      actorNip: nipDariUser(admin),
+      catatan: `Profil pengguna ${nama ?? data.nama} diupdate oleh admin`,
+    });
+
     return Response.json({
       message: "Pengguna berhasil diperbarui",
       data,
@@ -243,6 +267,13 @@ export async function DELETE(
       updated_at: new Date().toISOString(),
     };
 
+    // Ambil data sebelum dihapus (untuk perbandingan sebelum/sesudah di log).
+    const { data: beforeRow } = await supaAdmin()
+      .from("users")
+      .select("id, nama, email, nip, role, aktif")
+      .eq("id", id)
+      .maybeSingle();
+
     const { data, error } = await supaAdmin()
       .from("users")
       .update(updatePayload)
@@ -262,6 +293,14 @@ export async function DELETE(
         aktif: false,
         password_changed: data.password_changed,
       },
+    });
+
+    // ── Catat aktivitas DELETE (soft) ke activity_log ──────────────────
+    await logDeleteServer("users", {
+      before: beforeRow,
+      recordId: id,
+      actorNip: nipDariUser(admin),
+      catatan: `Akun pengguna ${beforeRow?.nama || id} dinonaktifkan (soft delete)`,
     });
 
     return Response.json({

@@ -162,8 +162,8 @@ export function LogDetailClient({
               <DetailRow icon={Clock} label="Timestamp Lengkap">
                 {timestampLengkap} <span className="text-xs text-slate-400">(WITA)</span>
               </DetailRow>
-              <DetailRow icon={Clock} label="Tanggal & Waktu (ISO)">
-                {log.tanggal}
+              <DetailRow icon={Clock} label="Tanggal & Waktu">
+                {formatTanggalWaktu(log.tanggal)}
               </DetailRow>
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
