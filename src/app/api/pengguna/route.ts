@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import type { Database } from "@/types/supabase";
 import { getAuthenticatedUser } from "@/lib/supabase-server";
+import { logCreateServer, logDeleteServer, logUpdateServer, nipDariUser } from "@/lib/activity-logger-server";
 
 // Server-side Supabase client dengan service_role key (bypass RLS).
 // Dibuat lazily — modul harus aman dievaluasi oleh worker build (env tidak
@@ -224,6 +225,21 @@ export async function POST(request: NextRequest) {
         aktif: true,
         password_changed: false,
       },
+    });
+
+    // ── Catat aktivitas CREATE ke activity_log ─────────────────────────
+    // Aktor = admin yang sedang login (NIP-nya diambil dari user terautentikasi).
+    await logCreateServer("users", {
+      after: {
+        id: newUserId,
+        nama,
+        email: publicUsersEmail,
+        nip: normalizeNip,
+        role,
+      },
+      recordId: newUserId,
+      actorNip: nipDariUser(admin),
+      catatan: `Pengguna ${nama} dibuat oleh admin`,
     });
 
     return Response.json({

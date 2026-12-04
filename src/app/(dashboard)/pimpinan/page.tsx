@@ -34,8 +34,9 @@ import {
   useAuditKepatuhan,
   useSupabaseUsers,
 } from "@/components/shared/use-supabase-data";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
 import { cn } from "@/lib/utils";
+import { PimpinanPageSkeleton } from "@/components/shared/skeletons/pimpinan";
 
 // ─── Komponen ────────────────────────────────────────────────────────────────
 function StatCard({ label, value, icon: Icon, iconBg, iconColor }: {
@@ -141,7 +142,7 @@ export default function PimpinanPage() {
   const ranking = kepatuhanList.slice(0, 3).map((item, i) => ({ ...item, rank: i + 1 }));
 
   if (loading) {
-    return <DataLoading label="Memuat dashboard pimpinan…" />;
+    return <PimpinanPageSkeleton />;
   }
   if (error) {
     return (

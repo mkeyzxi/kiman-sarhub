@@ -40,7 +40,7 @@ export type { AvatarProps } from "./avatar";
 
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
 
-export { Skeleton } from "./skeleton";
+export { Skeleton, SkeletonCard } from "./skeleton";
 export type { SkeletonProps } from "./skeleton";
 
 export { EmptyState } from "./empty-state";

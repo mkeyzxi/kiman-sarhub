@@ -1,11 +1,13 @@
 "use client";
 
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { SkeletonCard } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
  * Komponen kecil untuk state data di halaman master data:
- * - `<DataLoading />` skeleton saat loading
+ * - `<DataLoading />` skeleton card saat loading (default)
+ * - `<DataLoading variant="default">` untuk loading klasik dengan spinner
  * - `<DataError />` kartu error + tombol coba lagi (TANPA fallback mock)
  *
  * Pola pemakaian di halaman (hooks SEMUA dipanggil seragam di awal):
@@ -16,11 +18,46 @@ import { cn } from "@/lib/utils";
 
 export function DataLoading({
   label = "Memuat data…",
+  variant = "skeleton-card",
   className,
+  children,
 }: {
   label?: string;
+  variant?: "default" | "skeleton-card";
   className?: string;
+  children?: React.ReactNode;
 }) {
+  if (variant === "skeleton-card") {
+    if (children) {
+      return (
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white",
+            className
+          )}
+          role="status"
+          aria-busy="true"
+        >
+          {children}
+        </div>
+      );
+    }
+    return (
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white",
+          className
+        )}
+        role="status"
+        aria-busy="true"
+      >
+        <SkeletonCard className="col-span-1" />
+        <SkeletonCard className="h-24 col-span-1" />
+        <SkeletonCard className="h-20 col-span-1" />
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

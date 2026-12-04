@@ -14,6 +14,7 @@ import {
   BarChart3,
   Users,
   FileSignature,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/components/shared/mock-data";
@@ -142,6 +143,7 @@ export const navGroupsByRole: Record<UserRole, NavGroup[]> = {
       items: [
         { href: "/admin", label: "Dashboard Admin", icon: LayoutDashboard },
         { href: "/admin/pengguna", label: "Kelola Pengguna", icon: Users },
+        { href: "/admin/log-aktivitas", label: "Log Aktivitas", icon: ScrollText },
         { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
       ],
     },

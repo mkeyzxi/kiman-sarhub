@@ -28,7 +28,7 @@ import {
   useRiwayatOperasi,
   useActivityLog,
 } from "@/components/shared/use-supabase-data";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
 import {
   eksporLaporanExcel,
   eksporLaporanCSV,
@@ -40,6 +40,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PimpinanLaporanPageSkeleton } from "@/components/shared/skeletons/pimpinan-laporan";
 
 // ─── Komponen ────────────────────────────────────────────────────────────────
 function StatCard({ label, value, icon: Icon, iconBg, iconColor }: {
@@ -93,7 +94,7 @@ export default function LaporanPage() {
   const personelAktif = (daftarUsers ?? []).filter((u) => u.aktif).length;
 
   if (loading) {
-    return <DataLoading label="Menyiapkan laporan…" />;
+    return <PimpinanLaporanPageSkeleton />;
   }
   if (error) {
     return (

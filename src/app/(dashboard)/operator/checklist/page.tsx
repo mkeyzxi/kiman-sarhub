@@ -46,7 +46,11 @@ import {
 import { cn } from "@/lib/utils";
 import { useSesiUser } from "@/components/shared/use-session";
 import { useChecklistsCombined, hapusChecklist } from "@/components/shared/checklist-store";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
+import {
+  ChecklistPageSkeleton,
+} from "@/components/shared/skeletons/operator-checklist";
+import { KartuPJSkeleton } from "./checklist-pj-skeleton";
 import {
   useAsets,
   useKartuPenanggungJawab,
@@ -475,7 +479,7 @@ export default function ChecklistPerawatanPage() {
 
   // Early return SETELAH semua hooks dipanggil
   if (loading) {
-    return <DataLoading label="Memuat daftar checklist harian…" />;
+    return <ChecklistPageSkeleton />;
   }
   if (error) {
     return (
@@ -702,7 +706,10 @@ export default function ChecklistPerawatanPage() {
         </div>
 
         {carduPJ.loading ? (
-          <DataLoading label="Memuat status penanggung jawab…" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-3">
+            <KartuPJSkeleton />
+            <KartuPJSkeleton />
+          </div>
         ) : carduPJ.error ? (
           <DataError
             error={carduPJ.error}

@@ -14,7 +14,8 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
 import { formatTanggal } from "@/components/shared/mock-data";
 import { useAsets, useBeritaAcara, hapusBeritaAcara } from "@/components/shared/use-supabase-data";
-import { DataLoading, DataError } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
+import { BmnBeritaAcaraPageSkeleton } from "@/components/shared/skeletons/bmn-berita-acara";
 import type { BeritaAcaraMapped } from "@/components/shared/supabase-mock-mapper";
 import { cn } from "@/lib/utils";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
@@ -189,7 +190,7 @@ export default function DaftarBeritaAcaraPage() {
 
   // Early return setelah semua hooks
   if (loading) {
-    return <DataLoading label="Memuat berita acara…" />;
+    return <BmnBeritaAcaraPageSkeleton />;
   }
   if (error) {
     return (
