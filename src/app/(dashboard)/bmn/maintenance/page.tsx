@@ -107,7 +107,8 @@ export default function TiketMaintenancePage() {
       if (sortBy === "tanggal") {
         const aTgl = new Date(a.tanggalBuat).getTime();
         const bTgl = new Date(b.tanggalBuat).getTime();
-        return sortDir === "desc" ? aTgl - bTgl : bTgl - aTgl;
+        // desc = terbaru pertama (descending = tinggi timestamp dulu), asc = terlama pertama (ascending = rendah timestamp dulu)
+        return sortDir === "desc" ? bTgl - aTgl : aTgl - bTgl;
       }
       // Fallback: sort by judul alphabetically
       const aJudul = a.judul.toLowerCase();
