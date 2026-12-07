@@ -443,7 +443,7 @@ export default function PimpinanPage() {
               },
               {
                 key: "role",
-                header: "Jabatan",
+                header: "Role",
                 render: (row) => (
                   <Badge variant="outline">{row.jabatan}</Badge>
                 ),

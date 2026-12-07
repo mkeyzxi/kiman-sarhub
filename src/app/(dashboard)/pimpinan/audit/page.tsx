@@ -394,7 +394,7 @@ export default function AuditPage() {
             },
             {
               key: "jabatan",
-              header: "Jabatan",
+              header: "Role",
               render: (row) => <Badge variant="outline">{row.jabatan}</Badge>,
               hideOnCard: true,
             },
