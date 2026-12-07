@@ -342,7 +342,8 @@ export default function ChecklistPerawatanPage() {
       if (sortBy === "tanggal") {
         const aTgl = new Date(a.tanggal).getTime();
         const bTgl = new Date(b.tanggal).getTime();
-        return sortDir === "desc" ? aTgl - bTgl : bTgl - aTgl;
+        // desc = terbaru pertama (descending = tinggi timestamp dulu), asc = terlama pertama (ascending = rendah timestamp dulu)
+        return sortDir === "desc" ? bTgl - aTgl : aTgl - bTgl;
       }
       // Fallback: sort by unit alphabetically
       const aUnit = a.unit.toLowerCase();

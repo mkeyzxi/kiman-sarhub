@@ -38,7 +38,7 @@ const FIELDS: ResponsiveField<BarisRiwayat>[] = [
   },
   {
     key: "userId",
-    header: "Pelaku",
+    header: "Pengguna",
     render: (row) => row.namaPelaku,
     cellClassName: "text-slate-600",
   },

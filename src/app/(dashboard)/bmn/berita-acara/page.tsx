@@ -10,6 +10,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
+import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
 import { formatTanggal } from "@/components/shared/mock-data";
@@ -109,6 +110,10 @@ export default function DaftarBeritaAcaraPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   /** Token pemicu scroll ke tabel berita acara setelah kartu diklik. */
   const [tokenScroll, setTokenScroll] = useState(0);
+  /** Target berita acara untuk modal konfirmasi hapus (null = modal tertutup). */
+  const [hapusTarget, setHapusTarget] = useState<BeritaAcaraMapped | null>(null);
+  const [sedangHapus, setSedangHapus] = useState(false);
+  const [gagal, setGagal] = useState<string | null>(null);
 
   // Debounce search
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -202,17 +207,30 @@ export default function DaftarBeritaAcaraPage() {
     );
   }
 
-  const handleHapusBeritaAcara = async (id: string) => {
-    const konfirmasi = window.confirm(
-      "Apakah Anda yakin ingin menghapus berita acara ini?\nTindakan ini tidak dapat dibatalkan."
-    );
-    if (!konfirmasi) return;
-    const berhasil = await hapusBeritaAcara(id);
-    if (berhasil) {
-      // Reset token scroll agar scroll kembali ke atas setelah hapus
-      setTokenScroll((t) => t + 1);
-      // Refetch data agar tabel update
-      void refetch();
+  /** Membuka modal konfirmasi hapus berita acara; eksekusi nyata di eksekusiHapusBeritaAcara. */
+  const handleHapusBeritaAcara = (ba: BeritaAcaraMapped) => {
+    setGagal(null);
+    setHapusTarget(ba);
+  };
+
+  /** Eksekusi penghapusan berita acara setelah user konfirmasi di modal. */
+  const eksekusiHapusBeritaAcara = async () => {
+    if (!hapusTarget) return;
+    setSedangHapus(true);
+    setGagal(null);
+    try {
+      const berhasil = await hapusBeritaAcara(hapusTarget.id);
+      if (berhasil) {
+        setTokenScroll((t) => t + 1);
+        void refetch();
+        setHapusTarget(null);
+      } else {
+        setGagal("Penghapusan ditolak database (RLS).");
+      }
+    } catch (e) {
+      setGagal(e instanceof Error ? e.message : "Gagal menghapus berita acara.");
+    } finally {
+      setSedangHapus(false);
     }
   };
 
@@ -412,7 +430,7 @@ export default function DaftarBeritaAcaraPage() {
                       <Button
                         variant="danger"
                         size="sm"
-                        onClick={() => handleHapusBeritaAcara(ba.id)}
+                        onClick={() => handleHapusBeritaAcara(ba)}
                       >
                         <Trash className="h-3.5 w-3.5" />
                       </Button>
@@ -425,6 +443,36 @@ export default function DaftarBeritaAcaraPage() {
             },
           ]}
         />
+
+      {/* ── Modal konfirmasi hapus berita acara ── */}
+      {hapusTarget && (
+
+        <ConfirmDeleteModal
+
+          title="Hapus Berita Acara"
+
+          message="Tindakan ini tidak dapat dibatalkan. Berita acara terkait akan dihapus dari database."
+
+          targetLabel={`${hapusTarget.namaAset} — ${hapusTarget.id}`}
+
+          isLoading={sedangHapus}
+
+          errorMessage={gagal}
+
+          onDismissError={() => setGagal(null)}
+
+          onConfirm={() => {
+
+            return eksekusiHapusBeritaAcara();
+
+          }}
+
+          onCancel={() => setHapusTarget(null)}
+
+        />
+
+      )}
+
       </div>
     </div>
   );
