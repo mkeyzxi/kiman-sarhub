@@ -20,6 +20,7 @@ import { DataError } from "@/components/shared/data-state";
 import { BmnMaintenancePageSkeleton } from "@/components/shared/skeletons/bmn-maintenance";
 import { cn } from "@/lib/utils";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
+import { useSesiUser } from "@/components/shared/use-session";
 
 // ─── Komponen ────────────────────────────────────────────────────────────────
 function StatCard({ label, value, icon: Icon, iconBg, iconColor, subText, aktif, onClick }: {
@@ -91,7 +92,9 @@ export default function TiketMaintenancePage() {
   /** Token pemicu scroll ke tabel tiket setelah kartu statistik diklik. */
   const [tokenScroll, setTokenScroll] = useState(0);
   // Role user untuk tombol delete
+  const ses = useSesiUser();
   const userRole = useLocalStorageValue("userRole") as string | null;
+  const peranAktif = userRole || ses.role;
   /** Target tiket untuk modal konfirmasi hapus (null = modal tertutup). */
   const [hapusTarget, setHapusTarget] = useState<(typeof tickets)[number] | null>(null);
   const [sedangHapus, setSedangHapus] = useState(false);
@@ -435,19 +438,21 @@ export default function TiketMaintenancePage() {
               header: "Aksi",
               render: (row) => {
                 // Hanya ADMIN_IT dan PENGELOLA_BMN yang boleh hapus tiket
-                const boleHapus = userRole === "ADMIN_IT" || userRole === "PENGELOLA_BMN";
+                const boleHapus = peranAktif === "ADMIN_IT" || peranAktif === "PENGELOLA_BMN";
                 return (
                   <div className="flex items-center justify-center gap-1">
                     <Link href={`/bmn/maintenance/${row.id}`}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Lihat detail tiket ${row.judul}`}>
                         <Eye className="h-4 w-4" />
                       </Button>
                     </Link>
                     {boleHapus && (
                       <Button
+                        type="button"
                         variant="danger"
                         size="icon"
                         className="h-8 w-8"
+                        aria-label={`Hapus tiket ${row.judul}`}
                         onClick={() => handleHapusTiket(row)}
                       >
                         <Trash className="h-4 w-4" />
@@ -500,36 +505,21 @@ export default function TiketMaintenancePage() {
           </div>
         </div>
 
+      </div>
+
       {/* ── Modal konfirmasi hapus tiket ── */}
       {hapusTarget && (
-
         <ConfirmDeleteModal
-
           title="Hapus Tiket Maintenance"
-
           message="Tindakan ini tidak dapat dibatalkan. Tiket beserta riwayat terkait akan dihapus dari database."
-
           targetLabel={`${hapusTarget.judul} — ${hapusTarget.id.toUpperCase()}`}
-
           isLoading={sedangHapus}
-
           errorMessage={gagal}
-
           onDismissError={() => setGagal(null)}
-
-          onConfirm={() => {
-
-            return eksekusiHapusTiket();
-
-          }}
-
+          onConfirm={() => eksekusiHapusTiket()}
           onCancel={() => setHapusTarget(null)}
-
         />
-
       )}
-
-      </div>
     </div>
   );
 }

@@ -61,7 +61,11 @@ export function useTicketsCombined(): {
 
   // Ikut pembaruan in-memory (tiket baru / ubah status) lewat emit().
   useEffect(() => {
-    listeners.add(() => setMemoryData([...tickets]));
+    const onChange = () => setMemoryData([...tickets]);
+    listeners.add(onChange);
+    return () => {
+      listeners.delete(onChange);
+    };
   }, []);
 
   const fetch_ = useCallback(async () => {
@@ -265,23 +269,77 @@ export async function hapusTiket(id: string): Promise<boolean> {
   const itemTersimpan = indexToDelete !== -1 ? tickets[indexToDelete] : undefined;
   if (indexToDelete !== -1) {
     tickets.splice(indexToDelete, 1);
+    emit();
   }
-  emit();
+
+  const rollback = () => {
+    if (itemTersimpan && indexToDelete !== -1) {
+      tickets.splice(indexToDelete, 0, itemTersimpan);
+      emit();
+    }
+  };
+
+  // Utamakan endpoint server (service_role + verifikasi sesi & role) agar tidak
+  // tersandung policy DELETE yang belum terpasang di Supabase Live.
+  if (typeof fetch === "function") {
+    try {
+      const res = await fetch(`/api/bmn/maintenance/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+
+      if (res.ok) {
+        return true;
+      }
+
+      if (res.status === 404 && adaInMemory) {
+        // Tiket hanya ada di in-memory sesi ini (belum tersimpan di DB).
+        return true;
+      }
+
+      if (res.status === 403 || res.status === 400 || res.status === 404) {
+        rollback();
+        throw new Error(body?.error || "Gagal menghapus tiket maintenance.");
+      }
+      // Untuk 401 / 5xx, lanjut coba jalur Supabase browser client di bawah.
+    } catch (e) {
+      if (e instanceof Error && e.message && !/fetch|network/i.test(e.message)) {
+        // Re-throw error bisnis (403/400/404) dari blok di atas.
+        if (itemTersimpan && !tickets.some((t) => t.id === id)) {
+          rollback();
+        }
+        throw e;
+      }
+    }
+  }
 
   try {
     const supa = getSupabaseBrowserClient();
-    const { error } = await supa.from("ews_tickets").delete().eq("id", id);
+    const { data: deleted, error } = await supa
+      .from("ews_tickets")
+      .delete()
+      .eq("id", id)
+      .select("id");
     if (error) {
-      // Database menolak hapus — kembalikan item ke array (posisi awal).
-      if (itemTersimpan && indexToDelete !== -1) {
-        tickets.splice(indexToDelete, 0, itemTersimpan);
-      }
-      emit();
+      rollback();
       console.error("[ticket-store] DELETE ditolak RLS:", error.message, error.details);
       return false;
     }
+    if (!deleted || deleted.length === 0) {
+      if (adaInMemory) {
+        return true;
+      }
+      // RLS tanpa policy DELETE atau baris tidak terhapus di DB
+      rollback();
+      return false;
+    }
+    return true;
   } catch {
-    // Offline / Supabase belum dikonfigurasi — hapus in-memory saja.
+    // Offline / Supabase belum dikonfigurasi — hanya sukses bila memang data in-memory.
+    if (adaInMemory) {
+      return true;
+    }
+    rollback();
+    return false;
   }
-  return adaInMemory;
 }

@@ -204,6 +204,12 @@ create policy tickets_update_bmn on public.ews_tickets
   using (public.boleh_tulis_aset() or assigned_to = public.nip_jwt())
   with check (public.boleh_tulis_aset() or assigned_to = public.nip_jwt());
 
+-- policy tiket maintanance agar admin juga bisa hapus asal terauthenticated
+drop policy if exists tickets_delete_bmn on public.ews_tickets;
+create policy tickets_delete_bmn on public.ews_tickets
+  for delete to authenticated
+  using (public.boleh_tulis_aset());
+
 -- ─── 9. berita_acara ───────────────────────────────────────────────────────--
 -- Alur: operator isi BA (Draf, pengaju_id masih kosong) → serahkan sehingga
 -- pengaju_id = NIP operator → BMN isi nomor (Diproses) → KAKANSAR putuskan

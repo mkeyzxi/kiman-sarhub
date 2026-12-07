@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,12 +44,8 @@ export function ConfirmDeleteModal({
   errorMessage,
   onDismissError,
 }: ConfirmDeleteModalProps) {
-  const [showModal, setShowModal] = useState(true);
-
-  if (!showModal) return null;
-
   const closeModal = () => {
-    setShowModal(false);
+    if (isLoading) return;
     onCancel();
   };
 
@@ -58,7 +53,6 @@ export function ConfirmDeleteModal({
     if (isLoading) return;
     try {
       await onConfirm();
-      setShowModal(false);
     } catch {
       // Error ditangani oleh parent melalui errorMessage
     }
@@ -94,7 +88,8 @@ export function ConfirmDeleteModal({
             <button
               type="button"
               onClick={closeModal}
-              className="rounded-lg p-1 text-slate-400 opacity-70 transition-opacity hover:opacity-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary"
+              disabled={isLoading}
+              className="rounded-lg p-1 text-slate-400 opacity-70 transition-opacity hover:opacity-100 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary disabled:pointer-events-none disabled:opacity-40"
               aria-label="Tutup"
             >
               <X className="h-4 w-4" />
@@ -107,14 +102,14 @@ export function ConfirmDeleteModal({
           {errorMessage && (
             <div
               role="alert"
-              className="mb-4 rounded-sm border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"
+              className="mb-4 flex items-start justify-between gap-2 rounded-sm border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"
             >
-              <p>{errorMessage}</p>
+              <p className="min-w-0 flex-1">{errorMessage}</p>
               {onDismissError && (
                 <button
                   type="button"
                   onClick={onDismissError}
-                  className="ml-3 text-red-600 hover:text-red-800"
+                  className="shrink-0 text-red-600 hover:text-red-800"
                   aria-label="Tutup pesan error"
                 >
                   ✕
@@ -125,6 +120,7 @@ export function ConfirmDeleteModal({
 
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
             <Button
+              type="button"
               variant="outline"
               onClick={closeModal}
               disabled={isLoading}
@@ -133,6 +129,7 @@ export function ConfirmDeleteModal({
               {cancelLabel}
             </Button>
             <Button
+              type="button"
               variant="danger"
               onClick={handleConfirm}
               disabled={isLoading}
