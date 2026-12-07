@@ -6,6 +6,7 @@ import { Plus, Search, Eye, Pencil, Package, ShieldCheck, Users, Wrench, Trash }
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
+import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
@@ -35,6 +36,11 @@ export default function MasterDataBMNPage() {
   /** Token pemicu scroll ke tabel aset setelah kartu statistik diklik. */
   const [tokenScroll, setTokenScroll] = useState(0);
   const [gagal, setGagal] = useState<string | null>(null);
+  /** Target aset untuk modal konfirmasi hapus (null = modal tertutup). */
+
+  const [hapusTarget, setHapusTarget] = useState<(typeof asetList)[number] | null>(null);
+
+  const [sedangHapus, setSedangHapus] = useState(false);
 
   // Debounce search query
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -53,18 +59,27 @@ export default function MasterDataBMNPage() {
   const statusEfektif = (aset: (typeof asetList)[number]) =>
     statusLive[aset.id] ?? aset.status;
 
-/** Fungsi hapus aset — hanya untuk ADMIN_IT & PENGELOLA_BMN */
-  const handleHapusAset = async (id: string) => {
-    const konfirmasi = window.confirm(
-      "Apakah Anda yakin ingin menghapus aset ini?\nTindakan ini tidak dapat dibatalkan."
-    );
-    if (!konfirmasi) return;
+/** Membuka modal konfirmasi hapus aset — hanya untuk ADMIN_IT & PENGELOLA_BMN.
+   *  Eksekusi nyata dilakukan di eksekusiHapusAset setelah user konfirmasi. */
+  const handleHapusAset = (aset: (typeof asetList)[number]) => {
+    setGagal(null);
+    setHapusTarget(aset);
+  };
+
+  /** Eksekusi penghapusan aset setelah user konfirmasi di modal. */
+  const eksekusiHapusAset = async () => {
+    if (!hapusTarget) return;
+    setSedangHapus(true);
+    setGagal(null);
     try {
-      await hapusAset(id, ses.id || "");
+      await hapusAset(hapusTarget.id, ses.id || "");
       setTokenScroll((t) => t + 1);
       void refetch();
+      setHapusTarget(null);
     } catch (e) {
       setGagal(e instanceof Error ? e.message : "Gagal menghapus aset");
+    } finally {
+      setSedangHapus(false);
     }
   };
 
@@ -433,7 +448,7 @@ export default function MasterDataBMNPage() {
                         variant="danger"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => handleHapusAset(row.id)}
+                        onClick={() => handleHapusAset(row)}
                       >
                         <Trash className="h-4 w-4" />
                       </Button>
@@ -465,6 +480,35 @@ export default function MasterDataBMNPage() {
             />
           </div>
         )}
+
+      {/* ── Modal konfirmasi hapus aset (management Admin IT / BMN) ── */}
+      {hapusTarget && (
+
+        <ConfirmDeleteModal
+
+          title="Hapus Aset"
+
+          message="Tindakan ini tidak dapat dibatalkan. Aset beserta data terkait akan dihapus dari database."
+
+          targetLabel={`${hapusTarget.nama} — ${hapusTarget.kode}`}
+
+          isLoading={sedangHapus}
+
+          errorMessage={gagal}
+
+          onDismissError={() => setGagal(null)}
+
+          onConfirm={() => {
+
+            return eksekusiHapusAset().then(() => setHapusTarget(null));
+
+          }}
+
+          onCancel={() => setHapusTarget(null)}
+
+        />
+
+      )}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
+import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
@@ -91,6 +92,10 @@ export default function TiketMaintenancePage() {
   const [tokenScroll, setTokenScroll] = useState(0);
   // Role user untuk tombol delete
   const userRole = useLocalStorageValue("userRole") as string | null;
+  /** Target tiket untuk modal konfirmasi hapus (null = modal tertutup). */
+  const [hapusTarget, setHapusTarget] = useState<(typeof tickets)[number] | null>(null);
+  const [sedangHapus, setSedangHapus] = useState(false);
+  const [gagal, setGagal] = useState<string | null>(null);
 
   // Debounce search
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -181,17 +186,30 @@ export default function TiketMaintenancePage() {
     );
   }
 
-  const handleHapusTiket = async (id: string) => {
-    const konfirmasi = window.confirm(
-      "Apakah Anda yakin ingin menghapus tiket ini?\nTindakan ini tidak dapat dibatalkan."
-    );
-    if (!konfirmasi) return;
-    const berhasil = await hapusTiket(id);
-    if (berhasil) {
-      // Reset token scroll agar scroll kembali ke atas setelah hapus
-      setTokenScroll((t) => t + 1);
-      // Refetch data agar tabel update
-      void refetch();
+  /** Membuka modal konfirmasi hapus tiket; eksekusi nyata di eksekusiHapusTiket. */
+  const handleHapusTiket = (tiket: (typeof tickets)[number]) => {
+    setGagal(null);
+    setHapusTarget(tiket);
+  };
+
+  /** Eksekusi penghapusan tiket setelah user konfirmasi di modal. */
+  const eksekusiHapusTiket = async () => {
+    if (!hapusTarget) return;
+    setSedangHapus(true);
+    setGagal(null);
+    try {
+      const berhasil = await hapusTiket(hapusTarget.id);
+      if (berhasil) {
+        setTokenScroll((t) => t + 1);
+        void refetch();
+        setHapusTarget(null);
+      } else {
+        setGagal("Penghapusan ditolak database (RLS).");
+      }
+    } catch (e) {
+      setGagal(e instanceof Error ? e.message : "Gagal menghapus tiket.");
+    } finally {
+      setSedangHapus(false);
     }
   };
 
@@ -430,7 +448,7 @@ export default function TiketMaintenancePage() {
                         variant="danger"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => handleHapusTiket(row.id)}
+                        onClick={() => handleHapusTiket(row)}
                       >
                         <Trash className="h-4 w-4" />
                       </Button>
@@ -481,6 +499,36 @@ export default function TiketMaintenancePage() {
               })}
           </div>
         </div>
+
+      {/* ── Modal konfirmasi hapus tiket ── */}
+      {hapusTarget && (
+
+        <ConfirmDeleteModal
+
+          title="Hapus Tiket Maintenance"
+
+          message="Tindakan ini tidak dapat dibatalkan. Tiket beserta riwayat terkait akan dihapus dari database."
+
+          targetLabel={`${hapusTarget.judul} — ${hapusTarget.id.toUpperCase()}`}
+
+          isLoading={sedangHapus}
+
+          errorMessage={gagal}
+
+          onDismissError={() => setGagal(null)}
+
+          onConfirm={() => {
+
+            return eksekusiHapusTiket();
+
+          }}
+
+          onCancel={() => setHapusTarget(null)}
+
+        />
+
+      )}
+
       </div>
     </div>
   );
