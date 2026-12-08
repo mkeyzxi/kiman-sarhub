@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { getQueryClient, invalidateTable, queryKeys } from "@/lib/query-client";
+import { useQueryScope } from "@/components/shared/query-provider";
 import type {
   BeritaAcara,
   BarisKendala,
@@ -12,59 +15,117 @@ import type { BeritaAcaraRow } from "@/types/supabase";
 /**
  * Store berita acara di sisi klien (modul-level, seperti `ticket-store`).
  *
- * - **Tulis**: INSERT/UPDATE ke Supabase `berita_acara` (Tahap 4).
- * - **Baca**: data Supabase (dihidrasi sekali per sesi) + tulisan sesi
- *   berjalan (in-memory). Supabase data di-merge oleh hook
- *   `useBeritaAcara` di halaman yang membutuhkan.
- *
- * SEED MOCK sengaja tidak dipakai — daftar & keputusan selalu nyata dari
- * database. Supabase gagal/offline → tetap masuk in-memory (UI tidak hangus).
+ * - **Tulis**: INSERT/UPDATE ke Supabase `berita_acara` + invalidate React Query cache.
+ * - **Baca**: data Supabase via React Query cache bersama (`berita_acara`) +
+ *   tulisan sesi berjalan (in-memory).
  */
 
-// ── In-memory fallback ────────────────────────────────────────────────────────
-// Array lokal milik store ini (mulai kosong) — dipush dari Supabase saat
-// hidrasi dan dimutasi fungsi tulis; Supabase ditangani fire-and-forget.
+// ── In-memory overlay & sinkronisasi untuk pembaca sinkron ──────────────────
 const beritaAcaraList: BeritaAcara[] = [];
+const pendingLocalIds = new Set<string>();
+let lastSyncedScope = "anon:anon";
 
-export function useBeritaAcara(): BeritaAcara[] {
-  // Hidrasi: data Supabase digabung ke `beritaAcaraList` sekali per sesi,
-  // lalu komponen yang memasang hook dirender ulang agar pembacaan fungsi
-  // (`beritaAcaraByTiket`, `beritaAcaraByChecklist`, …) melihat baris DB.
-  const [, setPutaran] = useState(0);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      void mulaiHidrasi().then(() => setPutaran((n) => n + 1));
-    }, 0);
-    return () => clearTimeout(t);
-  }, []);
+async function fetchBeritaAcaraRows(): Promise<BeritaAcaraRow[]> {
+  const supa = getSupabaseBrowserClient();
+  const { data, error } = await supa
+    .from("berita_acara")
+    .select("*")
+    .order("tanggal_buat", { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data as unknown as BeritaAcaraRow[]) ?? [];
+}
+
+function syncListWithRows(rows: BeritaAcaraRow[], scope: string): BeritaAcara[] {
+  if (lastSyncedScope !== scope) {
+    beritaAcaraList.length = 0;
+    pendingLocalIds.clear();
+    lastSyncedScope = scope;
+  }
+
+  const mapped = rows.map(mapDariSupabase);
+  const dbIds = new Set(mapped.map((m) => m.id));
+
+  // Pertahankan draf lokal yang belum terkonfirmasi masuk DB, dan perbarui/hapus sisanya.
+  for (let i = beritaAcaraList.length - 1; i >= 0; i--) {
+    const item = beritaAcaraList[i];
+    if (!dbIds.has(item.id) && !pendingLocalIds.has(item.id)) {
+      beritaAcaraList.splice(i, 1);
+    }
+  }
+
+  for (const m of mapped) {
+    pendingLocalIds.delete(m.id);
+    const idx = beritaAcaraList.findIndex((b) => b.id === m.id);
+    if (idx !== -1) {
+      beritaAcaraList[idx] = m;
+    } else {
+      beritaAcaraList.push(m);
+    }
+  }
+
   return beritaAcaraList;
 }
 
-/** Primitif hidrasi — dipakai halaman yang perlu jaminan data DB sudah ada. */
-export function mulaiHidrasi(): Promise<void> {
-  if (!hidrasiPromise) {
-    hidrasiPromise = (async () => {
-      try {
-        const supa = getSupabaseBrowserClient();
-        const { data, error } = await supa.from("berita_acara").select("*");
-        if (error || !data) return;
-        for (const r of data as unknown as BeritaAcaraRow[]) {
-          if (beritaAcaraList.some((b) => b.id === r.id)) continue;
-          beritaAcaraList.push(mapDariSupabase(r));
-        }
-        // Pulihkan BA lama yang tersimpan tanpa relasi aset — tanpa ini
-        // asetnya tidak muncul di dropdown tiket BMN maupun kartu monitor
-        // operator padahal BA-nya sudah di-acc KAKANSAR.
-        await pulihkanAsetDariChecklist();
-      } catch {
-        // Supabase belum siap — biarkan data in-memory saja.
-      }
-    })();
+/** Gabungkan overlay lokal + cache React Query tanpa mutasi saat render. */
+function daftarBeritaAcaraAktif(): BeritaAcara[] {
+  const cachedRows = getQueryClient().getQueryData<BeritaAcaraRow[]>(
+    queryKeys.table(lastSyncedScope, "berita_acara", "*:tanggal_buat:desc")
+  );
+  if (!cachedRows) return beritaAcaraList;
+
+  const seen = new Set<string>();
+  const combined: BeritaAcara[] = [];
+  for (const b of beritaAcaraList) {
+    if (pendingLocalIds.has(b.id) && !seen.has(b.id)) {
+      seen.add(b.id);
+      combined.push(b);
+    }
   }
-  return hidrasiPromise;
+  for (const r of cachedRows) {
+    if (!seen.has(r.id)) {
+      seen.add(r.id);
+      const local = beritaAcaraList.find((b) => b.id === r.id);
+      combined.push(local ?? mapDariSupabase(r));
+    }
+  }
+  return combined;
 }
 
-let hidrasiPromise: Promise<void> | null = null;
+export function useBeritaAcara(): BeritaAcara[] {
+  const scope = useQueryScope();
+
+  const query = useQuery<BeritaAcaraRow[], Error>({
+    queryKey: queryKeys.table(scope, "berita_acara", "*:tanggal_buat:desc"),
+    queryFn: fetchBeritaAcaraRows,
+  });
+
+  useEffect(() => {
+    if (!query.data) return;
+    syncListWithRows(query.data, scope);
+    void pulihkanAsetDariChecklist();
+  }, [query.data, scope]);
+
+  return useMemo(() => {
+    if (!query.data) return [];
+    return query.data.map(mapDariSupabase);
+  }, [query.data]);
+}
+
+/** Primitif hidrasi — memastikan cache DB terisi sebelum dibaca sinkron. */
+export async function mulaiHidrasi(scope = lastSyncedScope): Promise<void> {
+  try {
+    const rows = await getQueryClient().ensureQueryData({
+      queryKey: queryKeys.table(scope, "berita_acara", "*:tanggal_buat:desc"),
+      queryFn: fetchBeritaAcaraRows,
+    });
+    syncListWithRows(rows, scope);
+    await pulihkanAsetDariChecklist();
+  } catch {
+    // Supabase belum siap — biarkan data in-memory saja.
+  }
+}
 
 /**
  * Pulihkan BA yang `asetId`-nya kosong tapi punya `checklistId`.
@@ -179,24 +240,24 @@ function mapDariSupabase(r: BeritaAcaraRow): BeritaAcara {
 
 /** Ambil satu berita acara berdasarkan ID. */
 export function beritaAcaraById(id: string): BeritaAcara | undefined {
-  return beritaAcaraList.find((b) => b.id === id);
+  return daftarBeritaAcaraAktif().find((b) => b.id === id);
 }
 
 /** Ambil berita acara berdasarkan tiket terkait (bila ada). */
 export function beritaAcaraByTiket(tiketId: string): BeritaAcara | undefined {
-  return beritaAcaraList.find((b) => b.tiketId === tiketId);
+  return daftarBeritaAcaraAktif().find((b) => b.tiketId === tiketId);
 }
 
 /** Ambil berita acara yang dibuat dari sebuah checklist. */
 export function beritaAcaraByChecklist(
   checklistId: string
 ): BeritaAcara | undefined {
-  return beritaAcaraList.find((b) => b.checklistId === checklistId);
+  return daftarBeritaAcaraAktif().find((b) => b.checklistId === checklistId);
 }
 
 /** Daftar berita acara milik sebuah aset. */
 export function beritaAcaraByAset(asetId: string): BeritaAcara[] {
-  return beritaAcaraList.filter((b) => b.asetId === asetId);
+  return daftarBeritaAcaraAktif().filter((b) => b.asetId === asetId);
 }
 
 // ── Helpers Supabase ─────────────────────────────────────────────────────────
@@ -243,7 +304,10 @@ async function persistInsert(b: BeritaAcara): Promise<void> {
         res.error.details ?? "",
         res.error.hint ?? ""
       );
+      return;
     }
+    pendingLocalIds.delete(b.id);
+    await invalidateTable("berita_acara");
   } catch (e) {
     console.error("[berita-acara] INSERT draf gagal (jaringan):", e);
   }
@@ -273,6 +337,7 @@ async function tulisPatchBeritaAcara(
     );
     throw new Error(`${konteks} gagal disimpan: ${res.error.message}`);
   }
+  await invalidateTable("berita_acara");
 }
 
 async function persistUpdate(id: string, patch: Record<string, unknown>): Promise<void> {
@@ -324,6 +389,7 @@ export function tambahBeritaAcaraSupabase(
     tanggalBuat: hariIni,
     tanggalUpdate: hariIni,
   };
+  pendingLocalIds.add(ba.id);
   beritaAcaraList.unshift(ba);
   // Persist ke Supabase (fire-and-forget, silent).
   void persistInsert(ba);

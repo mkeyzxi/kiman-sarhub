@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { invalidateTable, queryKeys } from "@/lib/query-client";
+import { useQueryScope } from "@/components/shared/query-provider";
+import type { ChecklistHarianRow } from "@/types/supabase";
 import {
   checklistHarianList,
   getChecklistHarianById,
@@ -12,10 +16,8 @@ import {
 /**
  * Penyimpanan checklist harian:
  *
- * - **Tulis**: INSERT ke Supabase `checklist_harian` (Tahap 4).
- * - **Baca**: data Supabase + tulisan sesi berjalan (in-memory).
- *   SEED MOCK sengaja tidak digabung lagi supaya daftar & statistik
- *   (`Total/Lengkap/Belum Lengkap`) selalu nyata dari database.
+ * - **Tulis**: INSERT/UPDATE/DELETE ke Supabase `checklist_harian` + invalidate React Query cache.
+ * - **Baca**: data Supabase (via React Query cache bersama) + tulisan sesi berjalan (in-memory).
  *
  * Bila Supabase gagal saat menulis, tulis tetap masuk in-memory supaya
  * UI tidak hangus; baca murni mengikuti database.
@@ -23,10 +25,32 @@ import {
 
 // ── In-memory store (fallback / sesi berjalan) ──────────────────────────────
 const memory: ChecklistHarian[] = [];
+let memorySnapshot: ChecklistHarian[] = [];
+const EMPTY_CHECKLISTS: ChecklistHarian[] = [];
 const listeners = new Set<() => void>();
 
 function emit() {
+  memorySnapshot = [...memory];
   listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getServerSnapshot(): ChecklistHarian[] {
+  return EMPTY_CHECKLISTS;
+}
+
+function pruneMemoryChecklist(id: string): void {
+  const idx = memory.findIndex((c) => c.id === id);
+  if (idx !== -1) {
+    memory.splice(idx, 1);
+    emit();
+  }
 }
 
 /**
@@ -114,6 +138,8 @@ export async function tambahChecklist(
       }
     } else {
       persisted = true;
+      await invalidateTable("checklist_harian");
+      pruneMemoryChecklist(id);
     }
   } catch (e) {
     error = e instanceof Error ? e.message : "Gagal simpan ke Supabase";
@@ -240,6 +266,8 @@ export async function updateChecklistDraft(
       console.error("[checklist-store] UPDATE draft error:", err.message, err.details);
     } else {
       persisted = true;
+      await invalidateTable("checklist_harian");
+      pruneMemoryChecklist(id);
     }
   } catch (e) {
     error = e instanceof Error ? e.message : "Gagal update draft ke Supabase";
@@ -273,35 +301,62 @@ export async function hapusChecklist(id: string): Promise<boolean> {
   const itemTersimpan = indexToDelete !== -1 ? memory[indexToDelete] : undefined;
   if (indexToDelete !== -1) {
     memory.splice(indexToDelete, 1);
+    emit();
   }
-  emit();
+
+  const rollback = () => {
+    if (itemTersimpan && indexToDelete !== -1) {
+      memory.splice(Math.min(indexToDelete, memory.length), 0, itemTersimpan);
+      emit();
+    }
+  };
 
   try {
     const supa = getSupabaseBrowserClient();
-    const { error: err } = await supa
+    const { data: deleted, error: err } = await supa
       .from("checklist_harian")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .select("id");
     if (err) {
-      // Database menolak hapus — kembalikan item ke array (posisi awal).
-      if (itemTersimpan && indexToDelete !== -1) {
-        memory.splice(indexToDelete, 0, itemTersimpan);
-      }
-      emit();
+      rollback();
       console.error("[checklist-store] DELETE ditolak RLS:", err.message, err.details);
       return false;
     }
+    if (!deleted || deleted.length === 0) {
+      if (adaInMemory) return true;
+      rollback();
+      return false;
+    }
+    await invalidateTable("checklist_harian");
+    return true;
   } catch {
     // Offline / Supabase belum dikonfigurasi — hapus in-memory saja.
+    return adaInMemory;
   }
-  return adaInMemory;
+}
+
+function mapChecklistRow(r: ChecklistHarianRow): ChecklistHarian {
+  return {
+    id: r.id,
+    tanggal: r.tanggal,
+    unit: r.unit,
+    jenisUnit: r.jenis_unit as "Kapal" | "Mobil" | "Motor" | "Perahu",
+    templateId: r.template_id ?? undefined,
+    pemeriksa: r.pemeriksa,
+    pemeriksaId: r.pemeriksa_id ?? undefined,
+    asetId: r.aset_id ?? undefined,
+    status: r.status as "Lengkap" | "Belum Lengkap",
+    itemChecked: r.item_checked,
+    itemTotal: r.item_total,
+    items: (r.items as ItemHasilPengecekan[]) ?? [],
+    catatan: r.catatan,
+  };
 }
 
 /**
- * Hook: checklist harian dari Supabase + in-memory, digabung.
- *
- * Supabase data di-fetch saat mount; in-memory data dari sesi berjalan
- * selalu terlihat (untuk detail halaman yang dibuat selama sesi ini).
+ * Hook: checklist harian dari Supabase (via React Query cache bersama) +
+ * in-memory overlay, digabung dengan dedup ID.
  */
 export function useChecklistsCombined(): {
   data: ChecklistHarian[];
@@ -309,84 +364,55 @@ export function useChecklistsCombined(): {
   error: string | null;
   refetch: () => void;
 } {
-  const [supaRows, setSupaRows] = useState<ChecklistHarian[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [memoryData, setMemoryData] = useState<ChecklistHarian[]>(() => [
-    ...memory,
-  ]);
-  const mounted = useRef(true);
+  const scope = useQueryScope();
+  const memoryData = useSyncExternalStore(
+    subscribe,
+    () => memorySnapshot,
+    getServerSnapshot
+  );
 
-  // Dapatkan data in-memory (dari emit) — selalu terlihat untuk halaman
-  // detail checklist yang baru dibuat dalam sesi ini.
-  useEffect(() => {
-    listeners.add(() => setMemoryData([...memory]));
-  }, []);
-
-  const fetch_ = useCallback(async () => {
-    try {
+  const query = useQuery<ChecklistHarianRow[], Error>({
+    queryKey: queryKeys.table(scope, "checklist_harian", "*:tanggal:desc"),
+    queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       const { data, error: err } = await supa
         .from("checklist_harian")
         .select("*")
         .order("tanggal", { ascending: false });
-      if (!mounted.current) return;
       if (err) {
-        setError(err.message);
-      } else {
-        // Mapping snake_case → camelCase
-        const mapped: ChecklistHarian[] = (data ?? []).map((r) => ({
-          id: r.id,
-          tanggal: r.tanggal,
-          unit: r.unit,
-          jenisUnit: r.jenis_unit as "Kapal" | "Mobil" | "Motor" | "Perahu",
-          templateId: r.template_id ?? undefined,
-          pemeriksa: r.pemeriksa,
-          pemeriksaId: r.pemeriksa_id ?? undefined,
-          asetId: r.aset_id ?? undefined,
-          status: r.status as "Lengkap" | "Belum Lengkap",
-          itemChecked: r.item_checked,
-          itemTotal: r.item_total,
-          items: (r.items as ItemHasilPengecekan[]) ?? [],
-          catatan: r.catatan,
-        }));
-        setSupaRows(mapped);
-        setError(null);
+        throw new Error(err.message);
       }
-      setLoading(false);
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(e instanceof Error ? e.message : "Gagal memuat checklist");
-      setLoading(false);
-    }
-  }, []);
+      return (data as unknown as ChecklistHarianRow[]) ?? [];
+    },
+  });
 
-  useEffect(() => {
-    mounted.current = true;
-    // Defer 0 ms agar effect body tidak memanggil setState sinkron.
-    const t = setTimeout(() => void fetch_(), 0);
-    return () => {
-      mounted.current = false;
-      clearTimeout(t);
-    };
-  }, [fetch_]);
+  const supaRows = useMemo(
+    () => (query.data ? query.data.map(mapChecklistRow) : []),
+    [query.data]
+  );
 
   // Gabungan: in-memory dulu (paling baru), lalu Supabase — dedup oleh id.
-  // Seed mock TIDAK digabung: halaman & statistik harus mencerminkan isi
-  // database (tanpa data contoh statis yang tidak nyata).
-  const seen = new Set<string>();
-  const data: ChecklistHarian[] = [];
-  for (const c of [...memoryData, ...(supaRows ?? [])]) {
-    if (!seen.has(c.id)) {
-      seen.add(c.id);
-      data.push(c);
+  const data = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: ChecklistHarian[] = [];
+    for (const c of [...memoryData, ...supaRows]) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        combined.push(c);
+      }
     }
-  }
+    return combined;
+  }, [memoryData, supaRows]);
 
+  const refetchFn = query.refetch;
   const refetch = useCallback(() => {
-    setLoading(true);
-    void fetch_();
-  }, [fetch_]);
+    void refetchFn();
+  }, [refetchFn]);
 
-  return { data, loading, error, refetch };
+  return {
+    data,
+    loading: query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }

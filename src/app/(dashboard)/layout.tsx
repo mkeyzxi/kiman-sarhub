@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AccountStatusGuard } from "@/components/layout/account-status-guard";
 import { BadgeProvider } from "@/components/shared/badge-provider";
+import { QueryProvider } from "@/components/shared/query-provider";
 import { canAccessPath, getDefaultPageForRole } from "@/config/navigation";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
 import { registerRememberMeOffHandler } from "@/lib/auth";
@@ -82,41 +83,43 @@ export default function DashboardLayout({
   }
 
   return (
-    <BadgeProvider>
-      <div className="flex h-screen overflow-x-clip app-shell">
-        {/* Guard: pastikan akun masih aktif (jika dinonaktifkan, logout otomatis) */}
-        <AccountStatusGuard />
+    <QueryProvider role={role} nip={nip}>
+      <BadgeProvider>
+        <div className="flex h-screen overflow-x-clip app-shell">
+          {/* Guard: pastikan akun masih aktif (jika dinonaktifkan, logout otomatis) */}
+          <AccountStatusGuard />
 
-        {/* Sidebar — desktop: fixed left | mobile: drawer overlay */}
-        <Sidebar
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          role={role}
-        />
-
-        {/* Main wrapper — offset oleh lebar sidebar di desktop.
-            `min-w-0` WAJIB: sebagai flex item, default `min-width: auto`
-            membuatnya tidak mau menyempit di bawah lebar min-content
-            elemen di dalamnya. Tanpa itu, konten lebar memaksa halaman
-            ikut melebar dan bisa digeser ke samping. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-64 app-shell-content">
-          {/* Header — hamburger menu terhubung ke sidebar drawer */}
-          <Header
-            onMenuClick={() => setSidebarOpen(true)}
+          {/* Sidebar — desktop: fixed left | mobile: drawer overlay */}
+          <Sidebar
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
             role={role}
           />
 
-          {/* Konten halaman — hanya area ini yang scroll.
-              `min-w-0` + `overflow-x-clip` menjaga agar tidak ada
-              elemen yang membuat halaman bisa digeser ke samping. */}
-          <main className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main">
-            {children}
-          </main>
-        </div>
+          {/* Main wrapper — offset oleh lebar sidebar di desktop.
+              `min-w-0` WAJIB: sebagai flex item, default `min-width: auto`
+              membuatnya tidak mau menyempit di bawah lebar min-content
+              elemen di dalamnya. Tanpa itu, konten lebar memaksa halaman
+              ikut melebar dan bisa digeser ke samping. */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-64 app-shell-content">
+            {/* Header — hamburger menu terhubung ke sidebar drawer */}
+            <Header
+              onMenuClick={() => setSidebarOpen(true)}
+              role={role}
+            />
 
-        {/* Mobile bottom nav — hanya tampil di layar kecil */}
-        <MobileNav role={role} />
-      </div>
-    </BadgeProvider>
+            {/* Konten halaman — hanya area ini yang scroll.
+                `min-w-0` + `overflow-x-clip` menjaga agar tidak ada
+                elemen yang membuat halaman bisa digeser ke samping. */}
+            <main className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main">
+              {children}
+            </main>
+          </div>
+
+          {/* Mobile bottom nav — hanya tampil di layar kecil */}
+          <MobileNav role={role} />
+        </div>
+      </BadgeProvider>
+    </QueryProvider>
   );
 }

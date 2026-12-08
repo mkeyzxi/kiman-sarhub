@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { roleLabels, roleDescriptions, navGroupsByRole, filterNavGroupsForNip } from "@/config/navigation";
+import { invalidateTable } from "@/lib/query-client";
 import type { UserProfile } from "@/types/supabase";
 import { PasswordModal } from "./password-modal";
 
@@ -54,6 +55,7 @@ export function UserDetailClient({ user }: { user: UserProfile }) {
         throw new Error(json.error || "Gagal menghapus pengguna");
       }
 
+      await invalidateTable("admin_users");
       setDeleteSuccess(true);
       setTimeout(() => {
         router.push("/admin/pengguna");

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select, Label } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
+import { invalidateTable } from "@/lib/query-client";
 import type { UserRole } from "@/components/shared/mock-data";
 
 const roleOptions: UserRole[] = [
@@ -86,6 +87,7 @@ export default function TambahPenggunaPage() {
         throw new Error(json.error || `Gagal menambahkan pengguna (Status: ${res.status})`);
       }
 
+      await invalidateTable("admin_users");
       setSuccess(true);
       // Reset form
       setFormData({

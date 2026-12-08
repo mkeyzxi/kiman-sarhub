@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { UserPlus, Search, Users, ShieldCheck, UserX, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,8 @@ import { usePagination } from "@/hooks/use-pagination";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { AdminPenggunaPageSkeleton } from "@/components/shared/skeletons/admin-pengguna";
+import { useQueryScope } from "@/components/shared/query-provider";
+import { queryKeys } from "@/lib/query-client";
 import type { UserProfile } from "@/types/supabase";
 
 function StatCard({ label, value, icon: Icon, iconBg, iconColor, subText }: {
@@ -51,35 +54,31 @@ function initials(nama: string): string {
 }
 
 export default function PenggunaPage() {
+  const scope = useQueryScope();
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("Semua");
   const [sortBy, setSortBy] = useState("nama");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
+
   // Debounce search
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  async function fetchUsers() {
-    try {
-      setLoading(true);
+  const usersQuery = useQuery<UserProfile[], Error>({
+    queryKey: queryKeys.adminUsers(scope),
+    queryFn: async () => {
       const res = await fetch("/api/pengguna");
       const json = await res.json();
-      if (json.error) throw new Error(json.error);
-      setUsers(json.data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Gagal memuat data pengguna";
-      setError(message);
-    } finally {
-      setLoading(false);
-    }
-  }
+      if (!res.ok || json.error) {
+        throw new Error(json.error || "Gagal memuat data pengguna");
+      }
+      return (json.data as UserProfile[]) || [];
+    },
+  });
+
+  const users = useMemo(() => usersQuery.data ?? [], [usersQuery.data]);
+  const loading = usersQuery.isPending;
+  const error = usersQuery.error?.message ?? null;
+  const fetchUsers = () => void usersQuery.refetch();
 
   const filteredUsers = useMemo(() => {
     const sorted = [...users].sort((a, b) => {
