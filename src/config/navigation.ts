@@ -17,7 +17,7 @@ import {
   ScrollText,
   type LucideIcon,
 } from "lucide-react";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 import { normalizeNip } from "@/lib/auth-identity";
 
 // Re-export UserRole agar modul lain bisa import langsung dari navigation.ts

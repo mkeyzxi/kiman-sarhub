@@ -6,7 +6,7 @@
 // import { Button } from "@/components/ui/button";
 // import { Badge } from "@/components/ui/badge";
 // import { ResponsiveTable } from "@/components/shared/responsive-table";
-// import { formatTanggal } from "@/components/shared/mock-data";
+// import { formatTanggal } from "@/lib/domain-helpers";
 // import { cn } from "@/lib/utils";
 // import { useAsets, useBeritaAcara } from "@/components/shared/use-supabase-data";
 // import { DataError, DataEmpty } from "@/components/shared/data-state";
@@ -333,7 +333,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
-import { formatTanggal } from "@/components/shared/mock-data";
+import { formatTanggal } from "@/lib/domain-helpers";
 import { cn } from "@/lib/utils";
 import { useAsets, useBeritaAcara } from "@/components/shared/use-supabase-data";
 import { DataError, DataEmpty } from "@/components/shared/data-state";

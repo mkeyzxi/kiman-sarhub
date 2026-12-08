@@ -76,6 +76,10 @@ export const queryKeys = {
     ["supabase", scope, "asets-with-history", "all"] as const,
   asetById: (scope: string, id: string) =>
     ["supabase", scope, "aset-detail", id] as const,
+  beritaAcaraById: (scope: string, id: string) =>
+    ["supabase", scope, "berita-acara-detail", id] as const,
+  userProfile: (scope: string, nip: string) =>
+    ["supabase", scope, "user-profile", nip] as const,
   templates: (scope: string) =>
     ["supabase", scope, "checklist-templates", "all"] as const,
   adminUsers: (scope: string) =>
@@ -102,8 +106,12 @@ function expandTargets(targets: readonly CacheTarget[]): Set<string> {
   ) {
     expanded.add("checklist-templates");
   }
+  if (targets.includes("berita_acara")) {
+    expanded.add("berita-acara-detail");
+  }
   if (targets.includes("users")) {
     expanded.add("admin_users");
+    expanded.add("user-profile");
   }
   if (targets.includes("admin_users")) {
     expanded.add("users");

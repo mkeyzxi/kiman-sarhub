@@ -22,10 +22,10 @@ import {
   formatTanggal,
   tanggalTeks,
   angkaTeks,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import { DokumenBeritaAcara, susunButirAnalisa } from "@/components/shared/dokumen-berita-acara";
 import "@/components/shared/berita-acara-print.css";
-import { useBeritaAcara } from "@/components/shared/use-supabase-data";
+import { useBeritaAcaraById } from "@/components/shared/use-supabase-data";
 import { putuskanBeritaAcara } from "@/components/shared/db-writes";
 import { terapkanPatchBeritaAcara } from "@/components/shared/berita-acara-store";
 import { DataLoading, DataError } from "@/components/shared/data-state";
@@ -44,8 +44,7 @@ const statusVariant: Record<
 export default function DetailBeritaAcaraPimpinanPage() {
   const params = useParams<{ id: string }>();
 
-  const { data, loading, error, refetch } = useBeritaAcara();
-  const ba = data.find((b) => b.id === params.id);
+  const { data: ba, loading, error, refetch } = useBeritaAcaraById(params.id);
 
   const [catatan, setCatatan] = useState("");
   const [memutus, setMemutus] = useState(false);

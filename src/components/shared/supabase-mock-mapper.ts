@@ -29,8 +29,8 @@ import type {
   BarisKendala,
   KategoriLogbook,
   StatusPenggunaan,
-} from "@/components/shared/mock-data";
-import { namaReferensiAset } from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
+import { namaReferensiAset } from "@/lib/domain-helpers";
 
 // ─── ASET ───────────────────────────────────────────────────────────────────
 // Bentuk Aset mock yang diharapkan halaman (subset yang dipakai UI).
@@ -40,7 +40,7 @@ import type {
   KategoriAset,
   StatusAset,
   KondisiAset,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 
 export interface AsetMapped {
   id: string;

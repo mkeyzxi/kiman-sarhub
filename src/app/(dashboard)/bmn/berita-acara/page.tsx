@@ -13,7 +13,7 @@ import { ResponsiveTable } from "@/components/shared/responsive-table";
 import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
-import { formatTanggal } from "@/components/shared/mock-data";
+import { formatTanggal } from "@/lib/domain-helpers";
 import { useAsets, useBeritaAcara, hapusBeritaAcara } from "@/components/shared/use-supabase-data";
 import { DataError } from "@/components/shared/data-state";
 import { BmnBeritaAcaraPageSkeleton } from "@/components/shared/skeletons/bmn-berita-acara";

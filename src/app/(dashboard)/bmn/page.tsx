@@ -25,7 +25,7 @@ import {
   labelModelAset,
   nupTampil,
   namaReferensiAset,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 
 export default function MasterDataBMNPage() {
   const ses = useSesiUser();
@@ -54,7 +54,10 @@ export default function MasterDataBMNPage() {
    * statistik /operator/logbook. Statistik kartu, filter, dan tabel tabel di
    * bawah memakai nilai ini supaya selalu sepadan.
    */
-  const statusLive = hitungStatusAsetLive(asetList, logbookList);
+  const statusLive = useMemo(
+    () => hitungStatusAsetLive(asetList, logbookList),
+    [asetList, logbookList]
+  );
   /** Tampilkan status live pada tabel/kartu aset; kolom DB tetap untuk edit. */
   const statusEfektif = (aset: (typeof asetList)[number]) =>
     statusLive[aset.id] ?? aset.status;
@@ -99,33 +102,44 @@ export default function MasterDataBMNPage() {
     });
   }, [asetList, sortBy, sortDir]);
 
-  const filteredAset = sortedAset.filter((aset) => {
+  const filteredAset = useMemo(() => {
     const q = debouncedSearch.toLowerCase();
-    const matchSearch =
-      aset.nama.toLowerCase().includes(q) ||
-      aset.kode.toLowerCase().includes(q) ||
-      aset.nup.includes(debouncedSearch) ||
-      (aset.kodeBarang ?? "").toLowerCase().includes(q) ||
-      (aset.noPolisi ?? "").toLowerCase().includes(q) ||
-      (aset.merk ?? "").toLowerCase().includes(q) ||
-      (aset.tipe ?? "").toLowerCase().includes(q);
-    const matchStatus =
-      statusFilter === "Semua" || statusEfektif(aset) === statusFilter;
-    return matchSearch && matchStatus;
-  });
+    return sortedAset.filter((aset) => {
+      const matchSearch =
+        !q ||
+        aset.nama.toLowerCase().includes(q) ||
+        aset.kode.toLowerCase().includes(q) ||
+        aset.nup.includes(debouncedSearch) ||
+        (aset.kodeBarang ?? "").toLowerCase().includes(q) ||
+        (aset.noPolisi ?? "").toLowerCase().includes(q) ||
+        (aset.merk ?? "").toLowerCase().includes(q) ||
+        (aset.tipe ?? "").toLowerCase().includes(q);
+      const effectiveStatus = statusLive[aset.id] ?? aset.status;
+      const matchStatus =
+        statusFilter === "Semua" || effectiveStatus === statusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [sortedAset, debouncedSearch, statusFilter, statusLive]);
 
-  // Pagination - panggil sebelum early return
-  const pagination = usePagination(sortedAset.length, 20);
-  const paginatedAset = filteredAset.slice(
-    pagination.startIndex,
-    pagination.endIndex
+  // Pagination - panggil sebelum early return (pakai jumlah hasil filter)
+  const pagination = usePagination(filteredAset.length, 20);
+  const paginatedAset = useMemo(
+    () => filteredAset.slice(pagination.startIndex, pagination.endIndex),
+    [filteredAset, pagination.startIndex, pagination.endIndex]
   );
 
   const totalAset = asetList.length;
   // Hitung dari status **live** (turunan logbook), bukan kolom DB saja:
   // unit yang masih ada logbook "Sedang Digunakan"-nya tampil terpakai.
-  const hitung = (status: string) =>
-    asetList.filter((a) => statusEfektif(a) === status).length;
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const a of asetList) {
+      const st = statusLive[a.id] ?? a.status;
+      counts[st] = (counts[st] ?? 0) + 1;
+    }
+    return counts;
+  }, [asetList, statusLive]);
+  const hitung = (status: string) => statusCounts[status] ?? 0;
 
   /** Pemetaan label kartu → nilai status sebenarnya (STATUS_ASET).
    * WAJIB karena label tampilan dan nilai status beda kapital:

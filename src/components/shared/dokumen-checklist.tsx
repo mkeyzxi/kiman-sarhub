@@ -16,7 +16,7 @@ import { KOP_SURAT } from "@/config/kop-surat";
 import {
   tanggalTeks,
   type ChecklistHarian,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 
 /** Info unit (aset BMN) yang opsional tampil pada dokumen. */
 export interface InfoUnitDokumen {

@@ -26,7 +26,7 @@ import {
   STATUS_ASET_VARIANT,
   STATUS_ASET_STANDBY,
   type StatusAset,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import {
   useAsets,
   useLogbooks,
@@ -98,7 +98,10 @@ export default function PimpinanPage() {
    * belum kembali (sumber sama dengan /operator/logbook), bukan semata kolom
    * `asets.status` di database yang hanya berubah lewat aksi manual.
    */
-  const statusLive = hitungStatusAsetLive(asetList, logbookList);
+  const statusLive = useMemo(
+    () => hitungStatusAsetLive(asetList, logbookList),
+    [asetList, logbookList]
+  );
   const asetLive = useMemo(
     () =>
       asetList.map((aset) => ({
@@ -109,8 +112,14 @@ export default function PimpinanPage() {
   );
 
   // Readiness dihitung dari data aset Supabase (bukan mock statis).
-  const readinessStats = hitungReadinessStats(asetLive);
-  const personelAktif = (daftarUsers ?? []).filter((u) => u.aktif).length;
+  const readinessStats = useMemo(
+    () => hitungReadinessStats(asetLive),
+    [asetLive]
+  );
+  const personelAktif = useMemo(
+    () => (daftarUsers ?? []).filter((u) => u.aktif).length,
+    [daftarUsers]
+  );
   const asetStandby = readinessStats.standby;
   const totalAset = readinessStats.totalAset;
   const readinessIndex = readinessStats.readinessIndex;

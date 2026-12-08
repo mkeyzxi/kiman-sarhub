@@ -11,7 +11,7 @@ import {clearSessionCache} from '@/lib/query-client'
 import {useBadges} from '@/components/shared/badge-provider'
 
 import Image from 'next/image'
-import type {UserRole} from '@/components/shared/mock-data'
+import type {UserRole} from '@/lib/domain-helpers'
 
 // ─── Sidebar Content (shared antara desktop fixed sidebar & mobile drawer) ──
 function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void}) {

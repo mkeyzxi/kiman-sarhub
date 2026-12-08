@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Home, ArrowLeft, ShieldAlert, Compass } from "lucide-react";
 import { useState } from "react";
 import { getDefaultPageForRole } from "@/config/navigation";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 // Arahkan pengguna ke landing page sesuai role yang tersimpan di localStorage.
 // getDefaultPageForRole() sudah memetakan role -> route yang benar.

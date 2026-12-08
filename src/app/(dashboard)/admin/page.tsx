@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { formatTanggal } from "@/components/shared/mock-data";
+import { formatTanggal } from "@/lib/domain-helpers";
 import { useSupabaseUsers, useActivityLog } from "@/components/shared/use-supabase-data";
 import {
   kategoriLog,

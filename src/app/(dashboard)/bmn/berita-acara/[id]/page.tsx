@@ -24,10 +24,10 @@ import {
   formatTanggal,
   tanggalTeks,
   angkaTeks,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import { DokumenBeritaAcara, susunButirAnalisa } from "@/components/shared/dokumen-berita-acara";
 import "@/components/shared/berita-acara-print.css";
-import { useBeritaAcara } from "@/components/shared/use-supabase-data";
+import { useBeritaAcaraById } from "@/components/shared/use-supabase-data";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
 import {
   canAccessTiketMaintenance,
@@ -63,9 +63,8 @@ export default function DetailBeritaAcaraBmnPage() {
   const roleTersimpan = useLocalStorageValue("userRole") as UserRole | null;
   const bisaTerbitkanTiket = canAccessTiketMaintenance(nip, roleTersimpan);
 
-  // BA dari Supabase — tanpa fallback mock.
-  const { data, loading, error, refetch } = useBeritaAcara();
-  const ba = data.find((b) => b.id === params.id);
+  // BA dari Supabase (detail lengkap termasuk foto_bukti) — tanpa fallback mock.
+  const { data: ba, loading, error, refetch } = useBeritaAcaraById(params.id);
 
   // nomor = null → belum disentuh pengguna, ikuti nilai BA dari database.
   const [nomor, setNomor] = useState<string | null>(null);

@@ -9,7 +9,7 @@ import { Input, Select, Label } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
 import { invalidateTable } from "@/lib/query-client";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 const roleOptions: UserRole[] = [
   "ADMIN_IT",

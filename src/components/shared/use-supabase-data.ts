@@ -92,6 +92,16 @@ function mapUser(r: UserRow): UserInfo {
 }
 
 /**
+ * Kolom ringkasan `berita_acara` untuk daftar, badge, kartu PJ, dan audit:
+ * sengaja mengecualikan `foto_bukti` (JSONB base64) agar halaman daftar tidak
+ * mengunduh seluruh foto bukti. Foto diambil terpisah via `useBeritaAcaraById(id)`.
+ */
+export const BERITA_ACARA_LIST_COLUMNS =
+  "id, tanggal, nama_aset, kode_aset, nomor, aset_id, checklist_id, tiket_id, pengaju_id, pelapor, pelapor_jabatan, pengaju_nama, pengaju_jabatan, tanggal_buat, tanggal_update, status, kendala, uraian, alasan_penolakan, keterangan";
+
+export const BERITA_ACARA_LIST_VARIANT = `${BERITA_ACARA_LIST_COLUMNS}:tanggal_buat:desc`;
+
+/**
  * Hook generik: fetch 1 tabel + mapping dengan React Query cache.
  *
  * - Data mentah di-cache berdasarkan `[scope, table, variant]` sehingga
@@ -105,14 +115,16 @@ function useSupabaseTable<T, M>(
   table: TableName,
   select: string,
   mapFn: (rows: T[]) => M[],
-  orderBy?: UrutanKolom
+  orderBy?: UrutanKolom,
+  limit?: number | null
 ): SupabaseQueryResult<M> {
   const scope = useQueryScope();
   const orderCol = orderBy?.col;
   const orderAsc = orderBy?.ascending ?? false;
+  const limitSuffix = limit && limit > 0 ? `:limit:${limit}` : "";
   const variant = orderCol
-    ? `${select}:${orderCol}:${orderAsc ? "asc" : "desc"}`
-    : `${select}:default`;
+    ? `${select}:${orderCol}:${orderAsc ? "asc" : "desc"}${limitSuffix}`
+    : `${select}:default${limitSuffix}`;
 
   const query = useQuery<T[], Error>({
     queryKey: queryKeys.table(scope, table, variant),
@@ -121,6 +133,9 @@ function useSupabaseTable<T, M>(
       let builder = supa.from(table).select(select as never);
       if (orderCol) {
         builder = builder.order(orderCol, { ascending: orderAsc });
+      }
+      if (limit && limit > 0) {
+        builder = builder.limit(limit);
       }
       const { data, error: err } = await builder;
       if (err) {
@@ -349,12 +364,19 @@ export function useNotifications(): SupabaseQueryResult<NotifikasiMapped> {
   );
 }
 
-export function useActivityLog(): SupabaseQueryResult<LogAktivitasMapped> {
+/**
+ * Log aktivitas dari Supabase. Default membatasi 500 baris terbaru agar muat
+ * halaman tetap cepat meski log sudah ribuan baris; kirim `null` untuk semua.
+ */
+export function useActivityLog(
+  limit: number | null = 500
+): SupabaseQueryResult<LogAktivitasMapped> {
   return useSupabaseTable<ActivityLogRow, LogAktivitasMapped>(
     "activity_log",
     "*",
     mapActivityLog,
-    { col: "tanggal", ascending: false }
+    { col: "tanggal", ascending: false },
+    limit
   );
 }
 
@@ -370,10 +392,58 @@ export function useRiwayatOperasi(): SupabaseQueryResult<RiwayatOperasiMapped> {
 export function useBeritaAcara(): SupabaseQueryResult<BeritaAcaraMapped> {
   return useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
-    "*",
+    BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
     { col: "tanggal_buat", ascending: false }
   );
+}
+
+export interface UseBeritaAcaraByIdResult {
+  data: BeritaAcaraMapped | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => void;
+}
+
+/** Detail 1 Berita Acara lengkap termasuk `foto_bukti`. */
+export function useBeritaAcaraById(
+  id: string | undefined
+): UseBeritaAcaraByIdResult {
+  const scope = useQueryScope();
+
+  const query = useQuery<BeritaAcaraRow | null, Error>({
+    queryKey: queryKeys.beritaAcaraById(scope, id ?? ""),
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const supa = getSupabaseBrowserClient();
+      const { data, error: err } = await supa
+        .from("berita_acara")
+        .select("*")
+        .eq("id", id!)
+        .maybeSingle();
+      if (err) {
+        throw new Error(err.message);
+      }
+      return (data as unknown as BeritaAcaraRow | null) ?? null;
+    },
+  });
+
+  const data = useMemo(
+    () => (query.data ? (mapBeritaAcara([query.data])[0] ?? null) : null),
+    [query.data]
+  );
+
+  const refetchFn = query.refetch;
+  const refetch = useCallback(() => {
+    void refetchFn();
+  }, [refetchFn]);
+
+  return {
+    data,
+    loading: Boolean(id) && query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 export function useAntreanVerifikasi(): SupabaseQueryResult<AntreanVerifikasiMapped> {
@@ -483,7 +553,7 @@ export function useKartuPenanggungJawab(): HasilKartuPJ {
   const asetsQ = useAsets();
   const baQ = useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
-    "*",
+    BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
     { col: "tanggal_buat", ascending: false }
   );
@@ -745,7 +815,7 @@ export function useAuditKepatuhan(periode?: string): HasilAuditKepatuhan {
   );
   const baQ = useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
-    "*",
+    BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
     { col: "tanggal_buat", ascending: false }
   );

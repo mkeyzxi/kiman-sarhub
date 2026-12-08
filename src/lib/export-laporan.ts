@@ -32,7 +32,7 @@ import type {
   LogbookMapped,
 } from "@/components/shared/supabase-mock-mapper";
 import type { UserInfo } from "@/components/shared/use-supabase-data";
-import type { ReadinessStats } from "@/components/shared/mock-data";
+import type { ReadinessStats } from "@/lib/domain-helpers";
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
 

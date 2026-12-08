@@ -5,7 +5,7 @@ import {
   ResponsiveTable,
   type ResponsiveField,
 } from "@/components/shared/responsive-table";
-import type { KondisiHasil } from "@/components/shared/mock-data";
+import type { KondisiHasil } from "@/lib/domain-helpers";
 
 const kondisiVariant: Record<
   KondisiHasil,

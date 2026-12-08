@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
 import { invalidateTable } from "@/lib/query-client";
 import type { UserProfile } from "@/types/supabase";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 const roleOptions = [
   "ADMIN_IT",

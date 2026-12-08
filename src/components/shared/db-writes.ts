@@ -11,8 +11,8 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { invalidateTables } from "@/lib/query-client";
 import { currentActorNip } from "./activity-logger";
-import type { InputAset } from "@/components/shared/mock-data";
-import { nupSimpan } from "@/components/shared/mock-data";
+import type { InputAset } from "@/lib/domain-helpers";
+import { nupSimpan } from "@/lib/domain-helpers";
 import type {
   AsetInsert,
   AsetUpdate,
@@ -23,7 +23,7 @@ import type {
   StatusAset,
   StatusBeritaAcara,
   KondisiAset,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 
 /** Helper tanggal hari ini (ISO). */
 function hariIni(): string {

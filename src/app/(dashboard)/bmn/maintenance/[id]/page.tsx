@@ -25,7 +25,7 @@ import {
   type TingkatKeparahan,
   type StatusTicket,
   type StatusBeritaAcara,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import {
   beritaAcaraByTiket,
   useBeritaAcara,
@@ -34,6 +34,7 @@ import { useTicketsCombined, updateTicketStatus } from "@/components/shared/tick
 import { putuskanTiketMaintenance } from "@/components/shared/db-writes";
 import {
   useAsetById,
+  useBeritaAcaraById,
   useSupabaseUsers,
 } from "@/components/shared/use-supabase-data";
 import { DataLoading, DataError } from "@/components/shared/data-state";
@@ -80,7 +81,9 @@ export default function DetailTiketPage() {
   useBeritaAcara();
 
   const ticket = tickets.find((t) => t.id === params.id);
-  const beritaAcara = ticket ? beritaAcaraByTiket(ticket.id) : undefined;
+  const beritaAcaraSummary = ticket ? beritaAcaraByTiket(ticket.id) : undefined;
+  const { data: beritaAcaraDetail } = useBeritaAcaraById(beritaAcaraSummary?.id);
+  const beritaAcara = beritaAcaraDetail ?? beritaAcaraSummary;
   // Penanggung jawab (operator) adalah pelaksana perbaikan: ia ikut punya
   // hak ubah status tiket yang diarahkan ke NIP-nya (RLS sudah mengizinkan
   // update bila `assigned_to = nip_jwt`).
@@ -268,7 +271,7 @@ export default function DetailTiketPage() {
               <FileText className="h-5 w-5 text-primary" />
               Berita Acara Kerusakan
               <Badge
-                variant={statusBAVariant[beritaAcara.status]}
+                variant={statusBAVariant[beritaAcara.status as StatusBeritaAcara] ?? "default"}
                 className="ml-auto"
               >
                 {beritaAcara.status}

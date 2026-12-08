@@ -6,7 +6,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { invalidateTable, queryKeys } from "@/lib/query-client";
 import { useQueryScope } from "@/components/shared/query-provider";
 import type { EwsTicketRow } from "@/types/supabase";
-import { type EWSTicket, type TingkatKeparahan, type StatusTicket } from "./mock-data";
+import { type EWSTicket, type TingkatKeparahan, type StatusTicket } from "@/lib/domain-helpers";
 
 /**
  * Store tiket EWS:

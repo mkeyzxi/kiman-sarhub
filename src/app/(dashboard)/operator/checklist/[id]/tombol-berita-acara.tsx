@@ -1,27 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, CheckCircle2, AlertTriangle } from "lucide-react";
+import { FileText, FilePlus2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { beritaAcaraByChecklist } from "@/components/shared/berita-acara-store";
+import {
+  beritaAcaraByChecklist,
+  useBeritaAcara,
+} from "@/components/shared/berita-acara-store";
 
 /**
- * Tombol "Pengisian Berita Acara" pada detail checklist.
+ * Tombol & status "Berita Acara" pada panel Aksi Pemeriksaan detail checklist.
  *
- * Hanya muncul bila hasil pemeriksaan memuat item Rusak Ringan / Rusak Berat.
- * Bila berita acara sudah pernah dibuat, tampilkan statusnya.
- *
- * `boleh` = false (mis. role AKUNTOR/akun kantor): hanya tampilkan badge
- * status BA (bila ada), tanpa tombol pengisian — pengisian BA adalah tugas
- * operator lapangan / penanggung jawab kendaraan, bukan akun kantor.
+ * - Memantau cache `useBeritaAcara()` secara reaktif agar status BA selalu
+ *   ter-update saat membuka/menyegarkan halaman detail checklist.
+ * - Tidak pernah merender kosong saat `adaRusak = true`: menampilkan aksi
+ *   sesuai status checklist & status BA (`Buat Berita Acara`, `Lanjutkan Draft`,
+ *   `Lihat Berita Acara`, peringatan checklist belum lengkap, atau keterangan
+ *   menunggu PJ kendaraan untuk user non-PJ).
  */
 export default function TombolBeritaAcara({
   checklistId,
   adaRusak,
   /** true jika masih ada item "Belum Diperiksa" → BA tidak valid. */
   draftBelumLengkap,
-  /** Role ini diizinkan mengisi/melihat tombol pengisian BA. */
+  /** Role & kepemilikan PJ ini diizinkan membuat/mengisi BA. */
   boleh = true,
 }: {
   checklistId: string;
@@ -29,27 +32,42 @@ export default function TombolBeritaAcara({
   draftBelumLengkap?: boolean;
   boleh?: boolean;
 }) {
+  const beritaAcaraList = useBeritaAcara();
+
   if (!adaRusak) return null;
 
-  const ba = beritaAcaraByChecklist(checklistId);
-  const sudahDiserahkan = ba && ba.status !== "Draf";
+  const ba =
+    beritaAcaraList.find((b) => b.checklistId === checklistId) ??
+    beritaAcaraByChecklist(checklistId);
+  const masihDraft = ba?.status === "Draf";
+  const ditolak = ba?.status === "Ditolak";
+  const sudahDiserahkan = Boolean(ba && !masihDraft);
 
-  // Jika draft belum lengkap, tidak boleh lanjut ke Berita Acara.
-  if (draftBelumLengkap && !ba) {
+  // Jika checklist belum lengkap dan belum ada BA (atau BA masih Draf),
+  // tampilkan peringatan agar checklist dilengkapi terlebih dahulu.
+  if (draftBelumLengkap && (!ba || masihDraft)) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-        <span>
-          Checklist belum lengkap — lengkapi dulu sebelum pengisian Berita
-          Acara.
-        </span>
+      <div className="mt-auto space-y-2">
+        {ba && (
+          <Badge variant="default" className="px-2.5 py-0.5 text-xs">
+            <CheckCircle2 className="mr-1 h-3 w-3" />
+            Berita Acara: {ba.status}
+          </Badge>
+        )}
+        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <span>
+            Checklist belum lengkap — lengkapi dulu sebelum pengisian Berita
+            Acara.
+          </span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      {ba && (
+    <div className="mt-auto flex flex-col gap-2">
+      {ba ? (
         <Badge
           variant={
             ba.status === "Disetujui"
@@ -60,24 +78,45 @@ export default function TombolBeritaAcara({
                   ? "default"
                   : "warning"
           }
-          className="px-3 py-1"
+          className="w-fit px-2.5 py-0.5 text-xs"
         >
           <CheckCircle2 className="mr-1 h-3 w-3" />
           Berita Acara: {ba.status}
         </Badge>
+      ) : (
+        <p className="text-xs text-slate-500">
+          {boleh
+            ? "Belum ada Berita Acara — item rusak perlu dilaporkan."
+            : "Belum ada Berita Acara — menunggu penanggung jawab kendaraan."}
+        </p>
       )}
-      {/*
-       * Tombol pengisian hanya untuk role yang memang berhak mengisi BA
-       * (operator lapangan / PJ kendaraan). AKUNTOR (akun kantor) hanya
-       * melihat badge statusnya — pengisian BA bukan tugas mereka.
-       */}
-      {boleh && (
-        <Link href={`/operator/checklist/${checklistId}/berita-acara`}>
-          <Button variant={sudahDiserahkan ? "outline" : "primary"}>
-            <FileText className="h-4 w-4" />
-            {sudahDiserahkan ? "Lihat Berita Acara" : "Pengisian Berita Acara"}
+
+      {boleh ? (
+        <Link href={`/operator/checklist/${checklistId}/berita-acara`} className="w-fit">
+          <Button
+            variant={sudahDiserahkan && !ditolak ? "outline" : "primary"}
+            size="sm"
+          >
+            {ba ? (
+              <FileText className="h-3.5 w-3.5" />
+            ) : (
+              <FilePlus2 className="h-3.5 w-3.5" />
+            )}
+            {!ba
+              ? "Buat Berita Acara"
+              : masihDraft
+                ? "Lanjutkan Draft"
+                : ditolak
+                  ? "Perbaiki & Ajukan Ulang"
+                  : "Lihat Berita Acara"}
           </Button>
         </Link>
+      ) : (
+        masihDraft && (
+          <p className="text-xs text-slate-500">
+            Menunggu penanggung jawab kendaraan melanjutkan draft.
+          </p>
+        )
       )}
     </div>
   );

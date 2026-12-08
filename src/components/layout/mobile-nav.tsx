@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { getMobileNavItems } from "@/config/navigation";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 // Baca posisi scroll saat ini: dari elemen <main> jika ada, jika tidak dari window.
 function readScrollTop(el: HTMLElement | null): number {

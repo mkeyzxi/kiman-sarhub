@@ -12,7 +12,7 @@ import {
   type FormLogbook,
   type LogbookPerjalanan,
   type StatusPenggunaan,
-} from "./mock-data";
+} from "@/lib/domain-helpers";
 
 /**
  * Store logbook perjalanan di sisi klien.

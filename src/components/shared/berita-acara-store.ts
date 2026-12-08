@@ -5,11 +5,15 @@ import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { getQueryClient, invalidateTable, queryKeys } from "@/lib/query-client";
 import { useQueryScope } from "@/components/shared/query-provider";
+import {
+  BERITA_ACARA_LIST_COLUMNS,
+  BERITA_ACARA_LIST_VARIANT,
+} from "@/components/shared/use-supabase-data";
 import type {
   BeritaAcara,
   BarisKendala,
   StatusBeritaAcara,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import type { BeritaAcaraRow } from "@/types/supabase";
 
 /**
@@ -29,7 +33,7 @@ async function fetchBeritaAcaraRows(): Promise<BeritaAcaraRow[]> {
   const supa = getSupabaseBrowserClient();
   const { data, error } = await supa
     .from("berita_acara")
-    .select("*")
+    .select(BERITA_ACARA_LIST_COLUMNS)
     .order("tanggal_buat", { ascending: false });
   if (error) {
     throw new Error(error.message);
@@ -71,7 +75,7 @@ function syncListWithRows(rows: BeritaAcaraRow[], scope: string): BeritaAcara[] 
 /** Gabungkan overlay lokal + cache React Query tanpa mutasi saat render. */
 function daftarBeritaAcaraAktif(): BeritaAcara[] {
   const cachedRows = getQueryClient().getQueryData<BeritaAcaraRow[]>(
-    queryKeys.table(lastSyncedScope, "berita_acara", "*:tanggal_buat:desc")
+    queryKeys.table(lastSyncedScope, "berita_acara", BERITA_ACARA_LIST_VARIANT)
   );
   if (!cachedRows) return beritaAcaraList;
 
@@ -97,7 +101,7 @@ export function useBeritaAcara(): BeritaAcara[] {
   const scope = useQueryScope();
 
   const query = useQuery<BeritaAcaraRow[], Error>({
-    queryKey: queryKeys.table(scope, "berita_acara", "*:tanggal_buat:desc"),
+    queryKey: queryKeys.table(scope, "berita_acara", BERITA_ACARA_LIST_VARIANT),
     queryFn: fetchBeritaAcaraRows,
   });
 
@@ -117,7 +121,7 @@ export function useBeritaAcara(): BeritaAcara[] {
 export async function mulaiHidrasi(scope = lastSyncedScope): Promise<void> {
   try {
     const rows = await getQueryClient().ensureQueryData({
-      queryKey: queryKeys.table(scope, "berita_acara", "*:tanggal_buat:desc"),
+      queryKey: queryKeys.table(scope, "berita_acara", BERITA_ACARA_LIST_VARIANT),
       queryFn: fetchBeritaAcaraRows,
     });
     syncListWithRows(rows, scope);
