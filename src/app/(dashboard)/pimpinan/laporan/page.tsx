@@ -25,7 +25,6 @@ import {
   useLogbooks,
   useAsets,
   useSupabaseUsers,
-  useRiwayatOperasi,
   useActivityLog,
 } from "@/components/shared/use-supabase-data";
 import { DataError } from "@/components/shared/data-state";
@@ -60,21 +59,37 @@ function StatCard({ label, value, icon: Icon, iconBg, iconColor }: {
   );
 }
 
+function formatKartuTanggal(iso: string): { hari: string; bulanTahun: string } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return { hari: "-", bulanTahun: iso };
+    return {
+      hari: String(d.getDate()),
+      bulanTahun: d.toLocaleDateString("id-ID", { month: "short", year: "numeric" }),
+    };
+  }
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return {
+    hari: String(d.getDate()),
+    bulanTahun: d.toLocaleDateString("id-ID", { month: "short", year: "numeric" }),
+  };
+}
+
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function LaporanPage() {
-  const [selectedYear, setSelectedYear] = useState("2026");
+  const tahunKini = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(String(tahunKini));
+  const [tampilkanSemuaLogbook, setTampilkanSemuaLogbook] = useState(false);
   // Data master dari Supabase — tanpa fallback mock.
   const { data: logbookPerjalananList, loading, error, refetch } = useLogbooks();
   const { data: asetList } = useAsets();
-  // Riwayat operasi — event log operasi SAR nyata (bukan logbook perjalanan).
-  const { data: riwayatOperasiList } = useRiwayatOperasi();
   // Log aktivitas dari database.
   const { data: logAktivitasList } = useActivityLog();
   // Data personel: akun aktif dari tabel `users` Supabase — menggantikan
   // angka hardcode 45 yang tidak terhubung data mana pun.
   const { data: daftarUsers, loading: usersLoading } = useSupabaseUsers();
   // Tahun tersedia secara dinamis (tidak hardcode).
-  const tahunKini = new Date().getFullYear();
   const tahunOpsi = Array.from({ length: 3 }, (_, i) => String(tahunKini - i));
 
   // Readiness dihitung dari data aset Supabase (bukan mock statis) dengan
@@ -97,12 +112,23 @@ export default function LaporanPage() {
     [daftarUsers]
   );
 
-  // Rekap perjalanan diturunkan dari logbook agar angkanya selalu sinkron.
+  // Filter logbook sesuai tahun terpilih agar selaras dengan rekap & ekspor.
+  const logbookTahun = useMemo(
+    () => logbookPerjalananList.filter((l) => l.tanggal.startsWith(selectedYear)),
+    [logbookPerjalananList, selectedYear]
+  );
+
+  const logbookDitampilkan = useMemo(
+    () => (tampilkanSemuaLogbook ? logbookTahun : logbookTahun.slice(0, 10)),
+    [logbookTahun, tampilkanSemuaLogbook]
+  );
+
+  // Rekap perjalanan diturunkan dari logbook tahun terpilih agar angkanya selalu sinkron.
   const { perjalananAir, perjalananDarat, jamPersonel } = useMemo(() => {
     let air = 0;
     let darat = 0;
     let totalJam = 0;
-    for (const l of logbookPerjalananList) {
+    for (const l of logbookTahun) {
       if (
         l.kategoriUnit === "Kapal" ||
         l.kategoriUnit === "RIB" ||
@@ -125,7 +151,7 @@ export default function LaporanPage() {
       perjalananDarat: darat,
       jamPersonel: Math.round(totalJam),
     };
-  }, [logbookPerjalananList]);
+  }, [logbookTahun]);
 
   if (loading) {
     return <PimpinanLaporanPageSkeleton />;
@@ -147,11 +173,17 @@ export default function LaporanPage() {
         <div>
           <h1 className="text-lg font-bold text-slate-800">Laporan & Analisis</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Laporan kesiapan SAR dan rekap riwayat operasi
+            Laporan kesiapan SAR dan rekap logbook perjalanan
           </p>
         </div>
         <div className="relative flex items-center gap-2">
-          <Select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
+          <Select
+            value={selectedYear}
+            onChange={(e) => {
+              setSelectedYear(e.target.value);
+              setTampilkanSemuaLogbook(false);
+            }}
+          >
             {tahunOpsi.map((t) => (
               <option key={t} value={t}>Tahun {t}</option>
             ))}
@@ -238,8 +270,8 @@ export default function LaporanPage() {
           iconColor="text-emerald-600"
         />
         <StatCard
-          label="Total Operasi"
-          value={riwayatOperasiList.length}
+          label="Total Perjalanan"
+          value={logbookTahun.length}
           icon={FileText}
           iconBg="bg-blue-50"
           iconColor="text-blue-600"
@@ -253,69 +285,100 @@ export default function LaporanPage() {
         />
       </div>
 
-      {/* Riwayat Operasi — Event Log operasi SAR (dari tabel riwayat_operasi) */}
+      {/* Logbook Perjalanan — diambil langsung dari tabel logbook_perjalanan */}
       <div className="sm:px-2">
         <div className="sm:flex sm:items-center sm:justify-between sm:mb-3">
           <div className="sm:flex sm:items-center sm:gap-2">
             <FileText className="sm:h-5 sm:w-5 sm:text-primary" />
-            <h2 className="sm:text-base sm:font-semibold sm:text-slate-800">Riwayat Operasi</h2>
+            <h2 className="sm:text-base sm:font-semibold sm:text-slate-800">
+              Logbook Perjalanan
+            </h2>
           </div>
           <p className="text-xs text-slate-400 sm:mt-0 mt-2">
-            {riwayatOperasiList.length} operasi tercatat
+            {logbookTahun.length} perjalanan tercatat pada tahun {selectedYear}
           </p>
         </div>
-        {riwayatOperasiList.length === 0 ? (
+        {logbookTahun.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-6 text-center sm:p-10">
             <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" />
             <p className="text-sm font-medium text-slate-600">
-              Belum ada operasi tercatat
+              Belum ada logbook perjalanan pada tahun {selectedYear}
             </p>
             <p className="mx-auto mt-2 max-w-md text-xs text-slate-500">
-              Riwayat operasi akan muncul otomatis dari tabel <code className="rounded bg-slate-100 px-1 text-slate-600">riwayat_operasi</code> di database.
+              Riwayat perjalanan akan muncul otomatis dari pencatatan{" "}
+              <code className="rounded bg-slate-100 px-1 text-slate-600">
+                logbook_perjalanan
+              </code>{" "}
+              di database.
             </p>
           </div>
         ) : (
           <div className="sm:space-y-3 space-y-2">
-            {riwayatOperasiList.map((op) => (
-              <div
-                key={op.id}
-                className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg border border-slate-100"
-              >
-                <div className="text-center shrink-0 w-14">
-                  <p className="text-xl font-bold text-slate-800">
-                    {new Date(op.tanggal).getDate()}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {new Date(op.tanggal).toLocaleDateString("id-ID", { month: "short", year: "numeric" })}
-                  </p>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-800">
-                    {op.jenis}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {op.lokasi}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5">
-                    <span className="text-xs text-slate-500 flex items-center gap-1">
-                      <Clock className="h-3 w-3" /> {op.durasi}
-                    </span>
-                    <span className="text-xs text-slate-500 flex items-center gap-1">
-                      <Users className="h-3 w-3" /> {op.personel} personel
-                    </span>
-                  </div>
-                  {op.keterangan && (
-                    <p className="text-xs text-slate-400 mt-2 truncate">{op.keterangan}</p>
-                  )}
-                </div>
-                <Badge
-                  variant={op.hasil === "Berhasil" ? "success" : op.hasil === "Sebagian Berhasil" ? "warning" : "danger"}
-                  className="shrink-0"
+            {logbookDitampilkan.map((log) => {
+              const tgl = formatKartuTanggal(log.tanggal);
+              return (
+                <div
+                  key={log.id}
+                  className="flex items-start gap-4 rounded-lg border border-slate-100 bg-slate-50 p-4"
                 >
-                  {op.hasil}
-                </Badge>
+                  <div className="w-14 shrink-0 text-center">
+                    <p className="text-xl font-bold text-slate-800">{tgl.hari}</p>
+                    <p className="text-xs text-slate-500">{tgl.bulanTahun}</p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-800">
+                        {log.tujuan || "Perjalanan Armada"}
+                      </p>
+                      {log.kategoriUnit && (
+                        <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                          {log.kategoriUnit}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      {log.jenisUnit}
+                      {log.rute ? ` · ${log.rute}` : ""}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span className="flex items-center gap-1 text-xs text-slate-500">
+                        <Clock className="h-3 w-3" />
+                        {log.jamBerangkat || "-"} – {log.jamKembali || "Belum kembali"}
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-slate-500">
+                        <Users className="h-3 w-3" />
+                        {log.jumlahPersonel} personel
+                        {log.nahkoda ? ` (${log.nahkoda})` : ""}
+                      </span>
+                    </div>
+                    {log.catatan && (
+                      <p className="mt-2 truncate text-xs text-slate-400">
+                        {log.catatan}
+                      </p>
+                    )}
+                  </div>
+                  <Badge
+                    variant={log.status === "Selesai" ? "success" : "warning"}
+                    className="shrink-0"
+                  >
+                    {log.status}
+                  </Badge>
+                </div>
+              );
+            })}
+            {logbookTahun.length > 10 && (
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => setTampilkanSemuaLogbook((prev) => !prev)}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  {tampilkanSemuaLogbook
+                    ? "Tampilkan 10 terbaru"
+                    : `Lihat semua (${logbookTahun.length} perjalanan)`}
+                </button>
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>
