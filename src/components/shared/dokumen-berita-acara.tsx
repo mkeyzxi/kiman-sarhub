@@ -20,7 +20,7 @@
  * hasil cetak di browser identik dengan hasil cetak template acuan.
  */
 
-import type { BarisKendala } from "@/components/shared/mock-data";
+import type { BarisKendala } from "@/lib/domain-helpers";
 import { KopSuratDokumen } from "@/components/shared/kop-surat-dokumen";
 
 export interface DokumenBeritaAcaraProps {

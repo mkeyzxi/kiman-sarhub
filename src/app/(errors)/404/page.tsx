@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ShieldAlert, ArrowLeft, Home } from "lucide-react";
 import { getDefaultPageForRole } from "@/config/navigation";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 export default function NotFound() {
   const router = useRouter();

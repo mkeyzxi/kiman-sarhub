@@ -38,7 +38,11 @@ import {
   FolderOpen,
   Wrench,
 } from "lucide-react";
-import { useAsets, useAsetById } from "@/components/shared/use-supabase-data";
+import {
+  useAsets,
+  useAsetById,
+  useSupabaseUsers,
+} from "@/components/shared/use-supabase-data";
 import {
   DokumenChecklist,
   type InfoUnitDokumen,
@@ -69,11 +73,18 @@ export default function DetailChecklistPage() {
   const { data, loading, error, refetch } = useChecklistsCombined();
   // Master BMN untuk melengkapi identitas unit pada dokumen cetak.
   const { data: asetList, loading: loadingAsets } = useAsets();
+  const { data: userSemua } = useSupabaseUsers();
   const checklist = data.find((c) => c.id === id);
   // Detail aset terkait — dipakai untuk menentukan hak PJ (isPJAset).
   const { data: asetDetail, loading: loadingAset } = useAsetById(
     checklist?.asetId
   );
+  const asetFallback = checklist
+    ? checklist.asetId
+      ? asetList.find((a) => a.id === checklist.asetId)
+      : asetList.find((a) => a.nama === checklist.unit)
+    : undefined;
+  const asetTerkait = asetDetail ?? asetFallback;
 
   /**
    * Hak PJ baru bisa diputuskan setelah daftar aset & detail aset selesai
@@ -93,7 +104,7 @@ export default function DetailChecklistPage() {
    */
   const isPJAset =
     ses.role === "OPERATOR_LAPANGAN" || ses.role === "AKUNTOR"
-      ? asetDetail?.penanggungJawab === ses.nip
+      ? Boolean(ses.nip && asetTerkait?.penanggungJawab === ses.nip)
       : false;
 
   const bisaEdit =
@@ -190,7 +201,8 @@ export default function DetailChecklistPage() {
   // di database). Dipakai kartu ringkasan pemeriksaan.
   const pjNama =
     unitInfo?.penanggungJawab
-      ? getUserById(unitInfo.penanggungJawab)?.nama ??
+      ? userSemua.find((u) => u.nip === unitInfo.penanggungJawab)?.nama ??
+        getUserById(unitInfo.penanggungJawab)?.nama ??
         unitInfo.penanggungJawab
       : null;
 
@@ -228,9 +240,10 @@ export default function DetailChecklistPage() {
   ];
 
   // ── Hak aksi per role (dipakai panel Aksi + gate tombol BA) ───────────
-  // BA hanya boleh diisi oleh PENANGGUNG JAWAB aset (operator lapangan)
-  // atau ADMIN_IT. Akun kantor & operator lain hanya melihat statusnya.
-  const bisaIsiBA: boolean = isPJAset && ses.role !== "AKUNTOR";
+  // BA HANYA boleh dibuat/diisi oleh OPERATOR_LAPANGAN yang sekaligus menjadi
+  // PENANGGUNG JAWAB aset/kendaraan tersebut. Role lain (termasuk AKUNTOR,
+  // operator non-PJ, dan ADMIN_IT) hanya melihat statusnya di detail checklist.
+  const bisaIsiBA: boolean = isPJAset && ses.role === "OPERATOR_LAPANGAN";
   // Panel PJ khusus (laporkan kerusakan / kembalikan aset ke baik) hanya
   // untuk OPERATOR_LAPANGAN yang sekaligus PJ aset. AKUNTOR tidak perlu.
   const bisaValidasiPJ = isPJAset && ses.role !== "AKUNTOR";

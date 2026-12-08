@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { INACTIVE_ACCOUNT_MESSAGE } from "@/lib/auth";
+import { clearSessionCache } from "@/lib/query-client";
 import { notifyLocalStorageChange } from "@/lib/use-local-storage";
 
 /**
@@ -91,6 +92,7 @@ export function AccountStatusGuard() {
  * Bersihkan data sesi di localStorage.
  */
 function clearSessionStorage() {
+  clearSessionCache();
   if (typeof window === "undefined") return;
 
   localStorage.removeItem("userRole");

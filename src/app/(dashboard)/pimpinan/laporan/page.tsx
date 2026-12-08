@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   FileText,
   Download,
@@ -20,7 +20,7 @@ import {
   hitungReadinessStats,
   hitungStatusAsetLive,
   formatTanggal,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import {
   useLogbooks,
   useAsets,
@@ -29,11 +29,6 @@ import {
   useActivityLog,
 } from "@/components/shared/use-supabase-data";
 import { DataError } from "@/components/shared/data-state";
-import {
-  eksporLaporanExcel,
-  eksporLaporanCSV,
-} from "@/lib/export-laporan";
-import { eksporLaporanPDF } from "@/lib/export-laporan-pdf";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -85,13 +80,52 @@ export default function LaporanPage() {
   // Readiness dihitung dari data aset Supabase (bukan mock statis) dengan
   // status live — "Sedang digunakan" diturunkan dari logbook yang belum
   // kembali, sama seperti dashboard /operator dan /pimpinan.
-  const statusLive = hitungStatusAsetLive(asetList, logbookPerjalananList);
-  const asetLive = asetList.map((aset) => ({
-    ...aset,
-    status: statusLive[aset.id] ?? aset.status,
-  }));
-  const readinessStats = hitungReadinessStats(asetLive);
-  const personelAktif = (daftarUsers ?? []).filter((u) => u.aktif).length;
+  const { asetLive, readinessStats } = useMemo(() => {
+    const statusLive = hitungStatusAsetLive(asetList, logbookPerjalananList);
+    const live = asetList.map((aset) => ({
+      ...aset,
+      status: statusLive[aset.id] ?? aset.status,
+    }));
+    return {
+      asetLive: live,
+      readinessStats: hitungReadinessStats(live),
+    };
+  }, [asetList, logbookPerjalananList]);
+
+  const personelAktif = useMemo(
+    () => (daftarUsers ?? []).filter((u) => u.aktif).length,
+    [daftarUsers]
+  );
+
+  // Rekap perjalanan diturunkan dari logbook agar angkanya selalu sinkron.
+  const { perjalananAir, perjalananDarat, jamPersonel } = useMemo(() => {
+    let air = 0;
+    let darat = 0;
+    let totalJam = 0;
+    for (const l of logbookPerjalananList) {
+      if (
+        l.kategoriUnit === "Kapal" ||
+        l.kategoriUnit === "RIB" ||
+        l.kategoriUnit === "RBB"
+      ) {
+        air += 1;
+      } else if (l.kategoriUnit === "Mobil" || l.kategoriUnit === "Motor") {
+        darat += 1;
+      }
+      if (l.jamKembali && l.jamBerangkat) {
+        const [jamBerangkat, menitBerangkat] = l.jamBerangkat.split(":").map(Number);
+        const [jamKembali, menitKembali] = l.jamKembali.split(":").map(Number);
+        const durasiJam =
+          (jamKembali * 60 + menitKembali - (jamBerangkat * 60 + menitBerangkat)) / 60;
+        totalJam += (durasiJam > 0 ? durasiJam : 0) * l.jumlahPersonel;
+      }
+    }
+    return {
+      perjalananAir: air,
+      perjalananDarat: darat,
+      jamPersonel: Math.round(totalJam),
+    };
+  }, [logbookPerjalananList]);
 
   if (loading) {
     return <PimpinanLaporanPageSkeleton />;
@@ -105,27 +139,6 @@ export default function LaporanPage() {
       />
     );
   }
-
-  // Rekap perjalanan diturunkan dari logbook agar angkanya selalu sinkron.
-  const perjalananAir = logbookPerjalananList.filter(
-    (l) =>
-      l.kategoriUnit === "Kapal" ||
-      l.kategoriUnit === "RIB" ||
-      l.kategoriUnit === "RBB"
-  ).length;
-  const perjalananDarat = logbookPerjalananList.filter(
-    (l) => l.kategoriUnit === "Mobil" || l.kategoriUnit === "Motor"
-  ).length;
-  const jamPersonel = Math.round(
-    logbookPerjalananList.reduce((total, l) => {
-      if (!l.jamKembali) return total;
-      const [jamBerangkat, menitBerangkat] = l.jamBerangkat.split(":").map(Number);
-      const [jamKembali, menitKembali] = l.jamKembali.split(":").map(Number);
-      const durasiJam =
-        (jamKembali * 60 + menitKembali - (jamBerangkat * 60 + menitBerangkat)) / 60;
-      return total + (durasiJam > 0 ? durasiJam : 0) * l.jumlahPersonel;
-    }, 0)
-  );
 
   return (
     <div className="space-y-4">
@@ -150,48 +163,54 @@ export default function LaporanPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="absolute right-0 z-50 mt-2 min-w-[10rem] overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
               <DropdownMenuItem
-                onSelect={() =>
-                  void eksporLaporanExcel({
-                    tahun: selectedYear,
-                    readinessStats,
-                    asets: asetLive,
-                    logbookPerjalanan: logbookPerjalananList,
-                    daftarUsers: daftarUsers ?? [],
-                    personelAktif,
-                  })
-                }
+                onSelect={() => {
+                  void import("@/lib/export-laporan").then(({ eksporLaporanExcel }) =>
+                    eksporLaporanExcel({
+                      tahun: selectedYear,
+                      readinessStats,
+                      asets: asetLive,
+                      logbookPerjalanan: logbookPerjalananList,
+                      daftarUsers: daftarUsers ?? [],
+                      personelAktif,
+                    })
+                  );
+                }}
                 className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
               >
                 <FileText className="h-4 w-4 text-slate-400" />
                 Unduh sebagai Excel (.xlsx)
               </DropdownMenuItem>
               <DropdownMenuItem
-                onSelect={() =>
-                  eksporLaporanPDF({
-                    tahun: selectedYear,
-                    readinessStats,
-                    asets: asetLive,
-                    logbookPerjalanan: logbookPerjalananList,
-                    daftarUsers: daftarUsers ?? [],
-                    personelAktif,
-                  })
-                }
+                onSelect={() => {
+                  void import("@/lib/export-laporan-pdf").then(({ eksporLaporanPDF }) =>
+                    eksporLaporanPDF({
+                      tahun: selectedYear,
+                      readinessStats,
+                      asets: asetLive,
+                      logbookPerjalanan: logbookPerjalananList,
+                      daftarUsers: daftarUsers ?? [],
+                      personelAktif,
+                    })
+                  );
+                }}
                 className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
               >
                 <File className="h-4 w-4 text-slate-400" />
                 Unduh sebagai PDF
               </DropdownMenuItem>
               <DropdownMenuItem
-                onSelect={() =>
-                  eksporLaporanCSV({
-                    tahun: selectedYear,
-                    readinessStats,
-                    asets: asetLive,
-                    logbookPerjalanan: logbookPerjalananList,
-                    daftarUsers: daftarUsers ?? [],
-                    personelAktif,
-                  })
-                }
+                onSelect={() => {
+                  void import("@/lib/export-laporan").then(({ eksporLaporanCSV }) =>
+                    eksporLaporanCSV({
+                      tahun: selectedYear,
+                      readinessStats,
+                      asets: asetLive,
+                      logbookPerjalanan: logbookPerjalananList,
+                      daftarUsers: daftarUsers ?? [],
+                      personelAktif,
+                    })
+                  );
+                }}
                 className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
               >
                 <Package className="h-4 w-4 text-slate-400" />

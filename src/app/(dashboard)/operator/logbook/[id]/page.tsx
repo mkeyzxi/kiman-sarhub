@@ -31,7 +31,7 @@ import {
   tahapYangTertunda,
   type StatusPenggunaan,
   type LogbookPerjalanan,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import { mergeLogbooksWithSupabase, getLogbookById } from "@/components/shared/logbook-store";
 import { useLogbooks, useAsets } from "@/components/shared/use-supabase-data";
 import { useSesiUser } from "@/components/shared/use-session";

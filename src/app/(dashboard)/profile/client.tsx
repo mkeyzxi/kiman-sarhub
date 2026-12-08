@@ -8,7 +8,7 @@ import { Input, Label } from "@/components/ui/input";
 import { roleLabels } from "@/config/navigation";
 import { notifyLocalStorageChange } from "@/lib/use-local-storage";
 import type { UserProfile } from "@/types/supabase";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 interface ProfileClientProps {
   initialProfile: UserProfile | null;

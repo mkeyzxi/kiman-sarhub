@@ -19,16 +19,15 @@ import { Input, Textarea, Label } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  cariAsetDmUnit,
   ekstrakItemRusak,
   tanggalTeks,
   angkaTeks,
   KETERANGAN_SERVICE_DEFAULT,
-  getUserById,
   type BeritaAcara,
   type BarisKendala,
   type UserRole,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
+import { getUserById } from "@/components/shared/mock-data";
 import {
   DokumenBeritaAcara,
   susunButirAnalisa,
@@ -52,7 +51,13 @@ import {
 } from "@/components/shared/use-session";
 import { roleLabels } from "@/config/navigation";
 import { useChecklistsCombined } from "@/components/shared/checklist-store";
-import { useAsetById, useSupabaseUsers } from "@/components/shared/use-supabase-data";
+import {
+  useAsetById,
+  useBeritaAcaraById,
+  useSupabaseUsers,
+} from "@/components/shared/use-supabase-data";
+import { useQueryScope } from "@/components/shared/query-provider";
+import { kompresGambarKeDataUrl } from "@/lib/image-compress";
 import { DataLoading, DataError } from "@/components/shared/data-state";
 import { serahkanKerusakanAset } from "@/components/shared/db-writes";
 import { cn } from "@/lib/utils";
@@ -71,9 +76,13 @@ const statusVariant: Record<
 
 export default function BeritaAcaraPage() {
   const params = useParams<{ id: string }>();
+  const checklistId = params.id;
+  return <BeritaAcaraPageContent key={checklistId} checklistId={checklistId} />;
+}
+
+function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
   const router = useRouter();
   const ses = useSesiUser();
-  const checklistId = params.id;
 
   // Checklist dari Supabase + tulisan sesi berjalan (in-memory), digabung.
   const { data: checklistList, loading, error, refetch } =
@@ -118,10 +127,16 @@ export default function BeritaAcaraPage() {
     (ses.role === "OPERATOR_LAPANGAN" || ses.role === "ADMIN_IT");
 
   // ── State form ───────────────────────────────────────────────────────────
+  const scope = useQueryScope();
   const [baId, setBaId] = useState("");
+  const { data: baDetail } = useBeritaAcaraById(baId || undefined);
   const [nomor, setNomor] = useState("");
   const [uraian, setUraian] = useState("");
-  const [fotoBukti, setFotoBukti] = useState<string[]>([]);
+  const [fotoBuktiDraft, setFotoBuktiDraft] = useState<string[] | null>(null);
+  const fotoBukti = useMemo(
+    () => fotoBuktiDraft ?? baDetail?.fotoBukti ?? [],
+    [fotoBuktiDraft, baDetail]
+  );
   const [kendala, setKendala] = useState<BarisKendala[]>([]);
   const [pesan, setPesan] = useState<string | null>(null);
   const [gagal, setGagal] = useState<string | null>(null);
@@ -138,22 +153,6 @@ export default function BeritaAcaraPage() {
   );
   const adaRusak = rusakItems.length > 0;
 
-  // ── Reset saat pindah checklist ──────────────────────────────────────────────
-  // Next.js dapat memakai ulang komponen halaman ini untuk checklist lain
-  // (route sama, param beda). Tanpa reset, guard `baSiap` tetap true dan
-  // isian draft checklist LAMA ikut tampil pada checklist baru — sehingga
-  // "template apapun diisi, berita acara selalu draft sebelumnya".
-  useEffect(() => {
-    baSiap.current = false;
-    setBaId("");
-    setNomor("");
-    setUraian("");
-    setFotoBukti([]);
-    setKendala([]);
-    setPesan(null);
-    setGagal(null);
-  }, [checklistId]);
-
   // ── Siapkan berita acara (sekali, saat checklist TULIS) ───────────────
   // Kalau belum ada BA untuk checklist ini, buat otomatis dengan status
   // "Draf" supaya isinya bisa langsung diedit. Setelah diserahkan, statusnya
@@ -167,7 +166,7 @@ export default function BeritaAcaraPage() {
     const t = setTimeout(() => {
       if (baSiap.current) return;
       // Tunggu hidrasi Supabase — BA lama dari database jangan dibuat ulang.
-      void mulaiHidrasi().then(() => {
+      void mulaiHidrasi(scope).then(() => {
         if (baSiap.current) return;
         baSiap.current = true;
 
@@ -191,7 +190,9 @@ export default function BeritaAcaraPage() {
           setBaId(ada.id);
           setNomor(ada.nomor);
           setUraian(ada.uraian);
-          setFotoBukti(ada.fotoBukti);
+          if (ada.fotoBukti.length > 0) {
+            setFotoBuktiDraft((prev) => prev ?? ada.fotoBukti);
+          }
           // Gunakan kendala checklist terbaru - ini akan memaksa BA mengikuti
           // perubahan kondisi checklist (muncul/disembunyikan item rusak).
           setKendala(kendalaTerbaru.length > 0 ? kendalaTerbaru : (ada.kendala ?? []));
@@ -239,7 +240,7 @@ export default function BeritaAcaraPage() {
       });
     }, 0);
     return () => clearTimeout(t);
-  }, [checklist, aset, ses, asetTunggu]);
+  }, [checklist, aset, ses, asetTunggu, scope]);
 
   // ── Pulihkan BA lama yang tersimpan tanpa relasi aset ────────────────────
   // BA historis yang dibuat saat race (aset belum termuat) menyimpan
@@ -262,17 +263,23 @@ export default function BeritaAcaraPage() {
     const files = e.target.files;
     if (!files) return;
     Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () =>
-        setFotoBukti((prev) => [...prev, reader.result as string]);
-      reader.readAsDataURL(file);
+      void kompresGambarKeDataUrl(file)
+        .then((dataUrl) => {
+          setFotoBuktiDraft((prev) => [...(prev ?? baDetail?.fotoBukti ?? []), dataUrl]);
+        })
+        .catch(() => {
+          setGagal("Sebagian foto gagal diproses.");
+        });
     });
     // Reset input agar file yang sama bisa dipilih ulang.
     e.target.value = "";
   };
 
-  const handleHapusFoto = (index: number) =>
-    setFotoBukti((prev) => prev.filter((_, i) => i !== index));
+  const handleHapusFoto = (index: number) => {
+    setFotoBuktiDraft((prev) =>
+      (prev ?? baDetail?.fotoBukti ?? []).filter((_, i) => i !== index)
+    );
+  };
 
   const ubahBarisKendala = (
     index: number,

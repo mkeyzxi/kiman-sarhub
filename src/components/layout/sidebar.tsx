@@ -7,10 +7,11 @@ import {LogOut, X} from 'lucide-react'
 import {cn} from '@/lib/utils'
 import {navGroupsByRole, roleLabels, filterNavGroupsForNip, type NavGroup} from '@/config/navigation'
 import {useLocalStorageValue} from '@/lib/use-local-storage'
+import {clearSessionCache} from '@/lib/query-client'
 import {useBadges} from '@/components/shared/badge-provider'
 
 import Image from 'next/image'
-import type {UserRole} from '@/components/shared/mock-data'
+import type {UserRole} from '@/lib/domain-helpers'
 
 // ─── Sidebar Content (shared antara desktop fixed sidebar & mobile drawer) ──
 function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void}) {
@@ -132,9 +133,11 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
         <Link
           href="/login"
           onClick={() => {
+            clearSessionCache()
             localStorage.removeItem('userRole')
             localStorage.removeItem('userNama')
             localStorage.removeItem('userName')
+            localStorage.removeItem('userNip')
           }}
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors"
         >

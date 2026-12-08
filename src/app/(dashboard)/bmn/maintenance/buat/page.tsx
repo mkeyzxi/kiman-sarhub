@@ -11,7 +11,7 @@ import {
   type TingkatKeparahan,
   labelModelAset,
   type EWSTicket,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import { tambahTiketSupabase } from "@/components/shared/ticket-store";
 import {
   updateBeritaAcaraStatus,

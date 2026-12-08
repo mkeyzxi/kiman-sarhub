@@ -30,7 +30,7 @@ import {
   formatTanggal,
   type FormLogbook,
   type LogbookPerjalanan,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import {
   simpanTahapAkhir,
   mergeLogbooksWithSupabase,

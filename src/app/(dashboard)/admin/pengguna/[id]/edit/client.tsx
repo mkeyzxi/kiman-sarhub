@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input, Select, Label } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
+import { invalidateTable } from "@/lib/query-client";
 import type { UserProfile } from "@/types/supabase";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 const roleOptions = [
   "ADMIN_IT",
@@ -71,6 +72,7 @@ export function EditPenggunaClient({ user }: { user: UserProfile }) {
           throw new Error(json.error || "Gagal menyimpan perubahan");
         }
 
+        await invalidateTable("admin_users");
         router.push(`/admin/pengguna/${user.id}`);
         router.refresh();
       } catch (err) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Ship,
@@ -24,7 +24,7 @@ import {
   hitungStatusAsetLive,
   labelModelAset,
   type Aset,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import { beritaAcaraByAset } from "@/components/shared/berita-acara-store";
 import {
   useAsets,
@@ -1255,6 +1255,31 @@ export default function OperatorPage() {
     perbaikanQuery.refetch();
   };
 
+  const asetList = asetQuery.data;
+  const logbookList = logbookQuery.data;
+  const templateList = templateQuery.data;
+
+  const templateById = useMemo(
+    () => new Map(templateList.map((t) => [t.id as string, t] as const)),
+    [templateList]
+  );
+
+  // ── Status live dari master aset + logbook berjalan ───────────────────────
+  const statusLive = useMemo(
+    () => hitungStatusAsetLive(asetList, logbookList),
+    [asetList, logbookList]
+  );
+  const asetLive = useMemo(
+    () =>
+      asetList.map((aset) => ({
+        ...aset,
+        status: statusLive[aset.id] ?? aset.status,
+      })),
+    [asetList, statusLive]
+  );
+  const unitDarat = useMemo(() => susunUnitArmada("darat", asetLive), [asetLive]);
+  const unitAir = useMemo(() => susunUnitArmada("air", asetLive), [asetLive]);
+
   if (loading) {
     return <OperatorPageSkeleton />;
   }
@@ -1267,25 +1292,6 @@ export default function OperatorPage() {
       />
     );
   }
-
-  const asetList = asetQuery.data;
-  const templateById = new Map(
-    templateQuery.data.map((t) => [t.id as string, t] as const)
-  );
-
-  // ── Status live dari master aset + logbook berjalan ───────────────────────
-  // Dihitung saat render supaya keputusan Pengelola BMN (setujui → aset
-  // "Maintenance", tolak → aset tetap "Rusak") langsung tercermin di sini.
-  // `statusLive` menurunkan "Sedang digunakan" dari logbook yang belum kembali
-  // — sumber sama dengan statistik /operator/logbook — sehingga kartu kondisi
-  // armada selalu sepadan dengan catatan perjalanan aktual.
-  const statusLive = hitungStatusAsetLive(asetList, logbookQuery.data);
-  const asetLive = asetList.map((aset) => ({
-    ...aset,
-    status: statusLive[aset.id] ?? aset.status,
-  }));
-  const unitDarat = susunUnitArmada("darat", asetLive);
-  const unitAir = susunUnitArmada("air", asetLive);
 
   /** Unit yang perlu perhatian: aset rusak atau sudah dikirim ke service. */
   const unitPerluPerawatan = asetList

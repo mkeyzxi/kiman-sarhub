@@ -9,9 +9,10 @@
  */
 
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { invalidateTables } from "@/lib/query-client";
 import { currentActorNip } from "./activity-logger";
-import type { InputAset } from "@/components/shared/mock-data";
-import { nupSimpan } from "@/components/shared/mock-data";
+import type { InputAset } from "@/lib/domain-helpers";
+import { nupSimpan } from "@/lib/domain-helpers";
 import type {
   AsetInsert,
   AsetUpdate,
@@ -22,7 +23,7 @@ import type {
   StatusAset,
   StatusBeritaAcara,
   KondisiAset,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 
 /** Helper tanggal hari ini (ISO). */
 function hariIni(): string {
@@ -117,6 +118,8 @@ export async function insertAset(
     keterangan: `Aset ditetapkan sebagai BMN dengan kode ${input.kode}`,
     userId: input.penanggungJawab,
   });
+
+  await invalidateTables(["asets", "riwayat_aset", "activity_log"]);
 }
 
 /** INSERT satu baris riwayat aset. */
@@ -138,6 +141,7 @@ export async function insertRiwayatAset(
     user_id: riwayat.userId || null,
   });
   if (error) throw new Error(pesan(error.message));
+  await invalidateTables(["riwayat_aset"]);
 }
 
 /**
@@ -189,6 +193,9 @@ export async function updateAsetRow(
   if (riwayatBaru) {
     await insertRiwayatAset(id, riwayatBaru);
   }
+  if (Object.keys(patch).length > 0 || riwayatBaru) {
+    await invalidateTables(["asets", "riwayat_aset", "activity_log"]);
+  }
 }
 
 /** Ubah status aset + catat riwayat (dipakai aksi keputusan). */
@@ -228,6 +235,7 @@ export async function hapusAset(id: string, nip: string, keterangan?: string): P
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("DELETE", "asets", `Aset ${id} dihapus (soft delete)`, nip);
+  await invalidateTables(["asets", "activity_log"]);
 }
 
 // ─── CHECKLIST ───────────────────────────────────────────────────────────────
@@ -248,6 +256,7 @@ export async function serahkanKerusakanAset(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "asets", `Kerusakan aset ${asetId} diserahkan (${kondisi})`, nip);
+  await invalidateTables(["asets", "riwayat_aset", "activity_log"]);
 }
 
 /**
@@ -268,6 +277,7 @@ export async function kembalikanAsetBaik(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "asets", `Aset ${asetId} dikembalikan ke kondisi Baik`, nip);
+  await invalidateTables(["asets", "riwayat_aset", "activity_log"]);
 }
 
 /** UPDATE checklist harian (mis. tandai selesai diperiksa). */
@@ -295,6 +305,7 @@ export async function updateChecklistItem(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "checklist_harian", `Checklist ${id} diperbarui`, nip);
+  await invalidateTables(["checklist_harian", "activity_log"]);
 }
 
 // ─── BERITA ACARA ────────────────────────────────────────────────────────────
@@ -347,6 +358,7 @@ export async function insertBeritaAcara(input: {
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("INSERT", "berita_acara", `Berita Acara baru: ${input.namaAset}`, input.pengajuId);
+  await invalidateTables(["berita_acara", "activity_log"]);
 }
 
 /** UPDATE status berita acara (Diserahkan / Disetujui / Ditolak dst.). */
@@ -374,6 +386,7 @@ export async function updateBeritaAcaraStatus(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "berita_acara", `Berita Acara ${id} status menjadi ${status}`, extra.nip);
+  await invalidateTables(["berita_acara", "activity_log"]);
 }
 
 /** UPDATE isi berita acara (nomor, uraian, kendala, foto). */
@@ -404,6 +417,7 @@ export async function updateBeritaAcaraIsi(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "berita_acara", `Berita Acara ${id} isinya diperbarui`, isi.nip);
+  await invalidateTables(["berita_acara", "activity_log"]);
 }
 
 /**
@@ -427,6 +441,7 @@ export async function putuskanBeritaAcara(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "berita_acara", `Berita Acara ${baId} ${setujui ? "disetujui" : "ditolak"}`, nip);
+  await invalidateTables(["berita_acara", "asets", "riwayat_aset", "activity_log"]);
 }
 
 /**
@@ -451,4 +466,5 @@ export async function putuskanTiketMaintenance(
   if (error) throw new Error(pesan(error.message));
   
   await insertLog("UPDATE", "ews_tickets", `Tiket maintenance ${tiketId} ${selesai ? "diselesaikan" : "ditolak"}`, nip);
+  await invalidateTables(["ews_tickets", "asets", "riwayat_aset", "activity_log"]);
 }

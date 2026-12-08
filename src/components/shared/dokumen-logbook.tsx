@@ -23,7 +23,7 @@ import {
   selisihKm,
   tanggalTeks,
   type LogbookPerjalanan,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import { KopSuratDokumen } from "@/components/shared/kop-surat-dokumen";
 import type { InfoUnitDokumen } from "@/components/shared/dokumen-checklist";
 

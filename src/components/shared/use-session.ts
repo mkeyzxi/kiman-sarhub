@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
 import { roleLabels } from "@/config/navigation";
-import { users, getUserById as mockGetUserById, type UserRole } from "./mock-data";
+import { users, getUserById as mockGetUserById } from "./mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { queryKeys } from "@/lib/query-client";
+import { useQueryScope } from "@/components/shared/query-provider";
 
 /**
  * Klien Supabase sisi browser (anon key + session cookie via @supabase/ssr).
@@ -70,21 +73,15 @@ export function useSesiUser(): SesiUser {
   const nama = useLocalStorageValue("userNama");
   const nip = useLocalStorageValue("userNip");
   const roleStored = useLocalStorageValue("userRole");
+  const scope = useQueryScope();
 
-  // State profil dari Supabase
-  const [profile, setProfile] = useState<SupabaseProfile | null>(null);
-
-  // --- FASE 1: Coba ambil profil dari Supabase berdasarkan NIP (sudah login) ---
-  useEffect(() => {
-    if (!nip) return;
-    let cancelled = false;
-    fetchProfileByNip(nip).then((p) => {
-      if (!cancelled) setProfile(p);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [nip]);
+  // Ambil profil dari Supabase lewat React Query cache bersama —
+  // semua pemanggil useSesiUser() dalam sesi berbagi 1 request per NIP.
+  const { data: profile = null } = useQuery<SupabaseProfile | null>({
+    queryKey: queryKeys.userProfile(scope, nip),
+    queryFn: () => fetchProfileByNip(nip),
+    enabled: Boolean(nip),
+  });
 
   // Determine user identity:
   // Priority 1: profile dari Supabase (jika sudah ter-fetch)

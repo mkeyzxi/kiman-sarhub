@@ -13,7 +13,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
-import { formatTanggal, labelModelAset } from "@/components/shared/mock-data";
+import { formatTanggal, labelModelAset } from "@/lib/domain-helpers";
 import { useTicketsCombined, hapusTiket } from "@/components/shared/ticket-store";
 import { useAsets, useSupabaseUsers } from "@/components/shared/use-supabase-data";
 import { DataError } from "@/components/shared/data-state";
@@ -103,11 +103,16 @@ export default function TiketMaintenancePage() {
   // Debounce search
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  /** Nama petugas berdasarkan NIP (ews_tickets.assigned_to). */
-  const namaPetugas = (nip: string): string =>
-    userSemua.find((u) => u.nip === nip)?.nama ?? "-";
-  /** Asset lookup in-memory (id Supabase). */
-  const asetById = new Map(asetSemua.map((a) => [a.id, a]));
+  /** Lookup peta petugas & aset in-memory (memoized). */
+  const userNamaByNip = useMemo(
+    () => new Map(userSemua.map((u) => [u.nip, u.nama] as const)),
+    [userSemua]
+  );
+  const namaPetugas = (nip: string): string => userNamaByNip.get(nip) ?? "-";
+  const asetById = useMemo(
+    () => new Map(asetSemua.map((a) => [a.id, a] as const)),
+    [asetSemua]
+  );
 
   // Urutkan data tiket: terbaru (desc) atau terlama (asc) berdasarkan tanggal
   const sortedTickets = useMemo(() => {
@@ -125,26 +130,42 @@ export default function TiketMaintenancePage() {
     });
   }, [tickets, sortBy, sortDir]);
 
-  const filteredTickets = sortedTickets.filter((ticket) => {
-    const matchSearch =
-      ticket.judul.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-      ticket.deskripsi.toLowerCase().includes(debouncedSearch.toLowerCase());
-    const matchStatus = statusFilter === "Semua" || ticket.status === statusFilter;
-    const matchTingkat = tingkatFilter === "Semua" || ticket.tingkatKeparahan === tingkatFilter;
-    return matchSearch && matchStatus && matchTingkat;
-  });
+  const filteredTickets = useMemo(() => {
+    const q = debouncedSearch.toLowerCase();
+    return sortedTickets.filter((ticket) => {
+      const matchSearch =
+        !q ||
+        ticket.judul.toLowerCase().includes(q) ||
+        ticket.deskripsi.toLowerCase().includes(q);
+      const matchStatus = statusFilter === "Semua" || ticket.status === statusFilter;
+      const matchTingkat = tingkatFilter === "Semua" || ticket.tingkatKeparahan === tingkatFilter;
+      return matchSearch && matchStatus && matchTingkat;
+    });
+  }, [sortedTickets, debouncedSearch, statusFilter, tingkatFilter]);
 
-  // Pagination - panggil sebelum early return
-  const pagination = usePagination(sortedTickets.length, 20);
-  const paginatedTickets = filteredTickets.slice(
-    pagination.startIndex,
-    pagination.endIndex
+  // Pagination - panggil sebelum early return (menggunakan jumlah hasil filter)
+  const pagination = usePagination(filteredTickets.length, 20);
+  const paginatedTickets = useMemo(
+    () => filteredTickets.slice(pagination.startIndex, pagination.endIndex),
+    [filteredTickets, pagination.startIndex, pagination.endIndex]
   );
 
-  const totalTickets = tickets.length;
-  const ticketsMenunggu = tickets.filter((t) => t.status === "Menunggu").length;
-  const ticketsDiproses = tickets.filter((t) => t.status === "Diproses").length;
-  const ticketsSelesai = tickets.filter((t) => t.status === "Selesai").length;
+  const { totalTickets, ticketsMenunggu, ticketsDiproses, ticketsSelesai } = useMemo(() => {
+    let menunggu = 0;
+    let diproses = 0;
+    let selesai = 0;
+    for (const t of tickets) {
+      if (t.status === "Menunggu") menunggu += 1;
+      else if (t.status === "Diproses") diproses += 1;
+      else if (t.status === "Selesai") selesai += 1;
+    }
+    return {
+      totalTickets: tickets.length,
+      ticketsMenunggu: menunggu,
+      ticketsDiproses: diproses,
+      ticketsSelesai: selesai,
+    };
+  }, [tickets]);
 
   /**
    * Klik kartu statistik → tabel difilter sesuai status kartu tersebut.

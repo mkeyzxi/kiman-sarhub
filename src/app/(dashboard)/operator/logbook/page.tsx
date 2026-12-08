@@ -34,7 +34,7 @@ import {
   cariAsetDariJenisUnit,
   type LogbookPerjalanan,
   type StatusPenggunaan,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 import {
   mergeLogbooksWithSupabase,
   hapusLogbook,

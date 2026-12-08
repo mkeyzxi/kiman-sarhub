@@ -8,7 +8,7 @@ import {Input, Label} from '@/components/ui/input'
 import {getDefaultPageForRole} from '@/config/navigation'
 import {loginWithNip, INACTIVE_ACCOUNT_MESSAGE, setRememberMeChoice, registerRememberMeOffHandler} from '@/lib/auth'
 import {isValidNip, normalizeNip} from '@/lib/auth-identity'
-import type {UserRole} from '@/components/shared/mock-data'
+import type {UserRole} from '@/lib/domain-helpers'
 import Image from 'next/image'
 
 const LOGIN_BACKGROUND = '/login-background.webp'
@@ -120,6 +120,7 @@ function LoginForm() {
             alt="Logo Siap SAR"
             width={180}
             height={180}
+            priority
             className="mb-6 drop-shadow-lg"
           />
           <h1 className="text-center text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
@@ -143,6 +144,7 @@ function LoginForm() {
               alt="Logo Siap SAR"
               width={80}
               height={80}
+              priority
               className="mb-4"
             />
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-800">Siap SAR</h1>

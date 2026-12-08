@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AccountStatusGuard } from "@/components/layout/account-status-guard";
 import { BadgeProvider } from "@/components/shared/badge-provider";
+import { QueryProvider } from "@/components/shared/query-provider";
 import { canAccessPath, getDefaultPageForRole } from "@/config/navigation";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
 import { registerRememberMeOffHandler } from "@/lib/auth";
-import type { UserRole } from "@/components/shared/mock-data";
+import type { UserRole } from "@/lib/domain-helpers";
 
 export default function DashboardLayout({
   children,
@@ -18,33 +19,21 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [role, setRole] = useState<UserRole | null>(null);
   const router = useRouter();
   const pathname = usePathname();
 
-  // NIP user login — dibaca sinkron dari localStorage (dipakai untuk
-  // pembatasan menu/route per-pengguna, mis. menu Tiket Maintenance).
+  // NIP & role user login — dibaca sinkron dari localStorage via useSyncExternalStore
+  // agar bebas double-effect/re-render saat pindah halaman dashboard.
   const nip = useLocalStorageValue("userNip");
+  const storedRole = useLocalStorageValue("userRole");
+  const role = (storedRole || null) as UserRole | null;
 
-  // Simpan role dari localStorage ke ref (hindari setState langsung di effect)
-  const storedRoleRef = useRef<UserRole | null>(null);
-
-  // Load role from localStorage ke ref
+  // Redirect ke login jika belum ada role tersimpan di browser
   useEffect(() => {
-    const storedRole = localStorage.getItem("userRole") as UserRole | null;
-    if (!storedRole) {
+    if (!localStorage.getItem("userRole")) {
       router.replace("/login");
-      return;
     }
-    storedRoleRef.current = storedRole;
-  }, [router]);
-
-  // Sinkronisasi ref ke state (effect dengan dependency kosong — jalan sekali)
-  useEffect(() => {
-    if (storedRoleRef.current) {
-      setRole(storedRoleRef.current);
-    }
-  }, []);
+  }, [storedRole, router]);
 
   // Route protection — redirect ke 403 jika tidak punya akses
   useEffect(() => {
@@ -82,41 +71,43 @@ export default function DashboardLayout({
   }
 
   return (
-    <BadgeProvider>
-      <div className="flex h-screen overflow-x-clip app-shell">
-        {/* Guard: pastikan akun masih aktif (jika dinonaktifkan, logout otomatis) */}
-        <AccountStatusGuard />
+    <QueryProvider role={role} nip={nip}>
+      <BadgeProvider>
+        <div className="flex h-screen overflow-x-clip app-shell">
+          {/* Guard: pastikan akun masih aktif (jika dinonaktifkan, logout otomatis) */}
+          <AccountStatusGuard />
 
-        {/* Sidebar — desktop: fixed left | mobile: drawer overlay */}
-        <Sidebar
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          role={role}
-        />
-
-        {/* Main wrapper — offset oleh lebar sidebar di desktop.
-            `min-w-0` WAJIB: sebagai flex item, default `min-width: auto`
-            membuatnya tidak mau menyempit di bawah lebar min-content
-            elemen di dalamnya. Tanpa itu, konten lebar memaksa halaman
-            ikut melebar dan bisa digeser ke samping. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-64 app-shell-content">
-          {/* Header — hamburger menu terhubung ke sidebar drawer */}
-          <Header
-            onMenuClick={() => setSidebarOpen(true)}
+          {/* Sidebar — desktop: fixed left | mobile: drawer overlay */}
+          <Sidebar
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
             role={role}
           />
 
-          {/* Konten halaman — hanya area ini yang scroll.
-              `min-w-0` + `overflow-x-clip` menjaga agar tidak ada
-              elemen yang membuat halaman bisa digeser ke samping. */}
-          <main className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main">
-            {children}
-          </main>
-        </div>
+          {/* Main wrapper — offset oleh lebar sidebar di desktop.
+              `min-w-0` WAJIB: sebagai flex item, default `min-width: auto`
+              membuatnya tidak mau menyempit di bawah lebar min-content
+              elemen di dalamnya. Tanpa itu, konten lebar memaksa halaman
+              ikut melebar dan bisa digeser ke samping. */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-64 app-shell-content">
+            {/* Header — hamburger menu terhubung ke sidebar drawer */}
+            <Header
+              onMenuClick={() => setSidebarOpen(true)}
+              role={role}
+            />
 
-        {/* Mobile bottom nav — hanya tampil di layar kecil */}
-        <MobileNav role={role} />
-      </div>
-    </BadgeProvider>
+            {/* Konten halaman — hanya area ini yang scroll.
+                `min-w-0` + `overflow-x-clip` menjaga agar tidak ada
+                elemen yang membuat halaman bisa digeser ke samping. */}
+            <main className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main">
+              {children}
+            </main>
+          </div>
+
+          {/* Mobile bottom nav — hanya tampil di layar kecil */}
+          <MobileNav role={role} />
+        </div>
+      </BadgeProvider>
+    </QueryProvider>
   );
 }

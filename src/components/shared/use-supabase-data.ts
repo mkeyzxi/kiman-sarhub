@@ -9,9 +9,11 @@
  * - Identitas user memakai **NIP (text)**; FK `public.users(nip)`.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import type { Database } from "@/types/supabase";
+import { invalidateTable, queryKeys, type TableName } from "@/lib/query-client";
+import { useQueryScope } from "@/components/shared/query-provider";
 import type {
   AsetRow,
   RiwayatAsetRow,
@@ -56,55 +58,6 @@ import {
   type CatatanPerbaikanMapped,
 } from "@/components/shared/supabase-mock-mapper";
 
-/** Nama tabel yang terdaftar di `Database["public"]["Tables"]`. */
-type TableName = keyof Database["public"]["Tables"];
-
-// ─── Data hidup: menyembuhkan tampilan usang ─────────────────────────────────
-
-interface OpsiDataHidup {
-  /** Fetch berulang yang aman dipanggil (`fetch_` dari hook). */
-  ambil: () => void;
-  /** True bila data pertama sudah termuat — mencegah fetch dobel saat pasang. */
-  siap: () => boolean;
-}
-
-/**
- * Pembaruan hidup: ambil ulang data saat window kembali fokus, saat tab
- * kembali terlihat, dan tiap 60 detik selama tab terbuka.
- *
- * Tanpa ini, perubahan yang terjadi dari halaman lain (mis. aset kembali
- * "Standby" setelah tiket maintenance selesai) tidak pernah dibaca halaman
- * dashboard yang masih terpasang — pengguna melihat badge usang sampai
- * browser dimuat ulang.
- */
-function gunakanDataHidup(opsi: OpsiDataHidup): void {
-  // Tahan callback terbaru di ref supaya listener tidak perlu dipasang ulang.
-  const konsisten = useRef(opsi);
-  konsisten.current = opsi;
-  useEffect(() => {
-    const layak = () =>
-      typeof document !== "undefined" &&
-      document.visibilityState === "visible" &&
-      konsisten.current.siap();
-    const saatFokus = () => {
-      if (layak()) konsisten.current.ambil();
-    };
-    const saatTabDilihat = () => {
-      if (layak()) konsisten.current.ambil();
-    };
-    const detak = setInterval(() => {
-      if (layak()) konsisten.current.ambil();
-    }, 60_000);
-    window.addEventListener("focus", saatFokus);
-    document.addEventListener("visibilitychange", saatTabDilihat);
-    return () => {
-      clearInterval(detak);
-      window.removeEventListener("focus", saatFokus);
-      document.removeEventListener("visibilitychange", saatTabDilihat);
-    };
-  }, []);
-}
-
 export interface SupabaseQueryResult<M> {
   data: M[];
   loading: boolean;
@@ -139,137 +92,121 @@ function mapUser(r: UserRow): UserInfo {
 }
 
 /**
- * Hook generik: fetch 1 tabel + mapping.
+ * Kolom ringkasan `berita_acara` untuk daftar, badge, kartu PJ, dan audit:
+ * sengaja mengecualikan `foto_bukti` (JSONB base64) agar halaman daftar tidak
+ * mengunduh seluruh foto bukti. Foto diambil terpisah via `useBeritaAcaraById(id)`.
+ */
+export const BERITA_ACARA_LIST_COLUMNS =
+  "id, tanggal, nama_aset, kode_aset, nomor, aset_id, checklist_id, tiket_id, pengaju_id, pelapor, pelapor_jabatan, pengaju_nama, pengaju_jabatan, tanggal_buat, tanggal_update, status, kendala, uraian, alasan_penolakan, keterangan";
+
+export const BERITA_ACARA_LIST_VARIANT = `${BERITA_ACARA_LIST_COLUMNS}:tanggal_buat:desc`;
+
+/**
+ * Hook generik: fetch 1 tabel + mapping dengan React Query cache.
  *
- * Pemanggilan `setState` hanya dilakukan **setelah await** (async boundary),
- * sehingga tidak ada setState sinkron di dalam effect — aman terhadap
- * aturan lint `react-hooks/set-state-in-effect`.
+ * - Data mentah di-cache berdasarkan `[scope, table, variant]` sehingga
+ *   beberapa hook yang membaca tabel sama (mis. `users` di `useSupabaseUsers`,
+ *   `useKartuPenanggungJawab`, dan `useAuditKepatuhan`) otomatis berbagi 1 cache.
+ * - `loading` memakai `isPending` (hanya true saat cache belum terisi sama sekali),
+ *   sehingga background refetch karena Realtime/invalidasi tidak memunculkan
+ *   skeleton ulang.
  */
 function useSupabaseTable<T, M>(
   table: TableName,
   select: string,
   mapFn: (rows: T[]) => M[],
-  orderBy?: UrutanKolom
+  orderBy?: UrutanKolom,
+  limit?: number | null
 ): SupabaseQueryResult<M> {
-  const [rows, setRows] = useState<T[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(true);
+  const scope = useQueryScope();
+  const orderCol = orderBy?.col;
+  const orderAsc = orderBy?.ascending ?? false;
+  const limitSuffix = limit && limit > 0 ? `:limit:${limit}` : "";
+  const variant = orderCol
+    ? `${select}:${orderCol}:${orderAsc ? "asc" : "desc"}${limitSuffix}`
+    : `${select}:default${limitSuffix}`;
 
-  const fetch_ = useCallback(async () => {
-    try {
+  const query = useQuery<T[], Error>({
+    queryKey: queryKeys.table(scope, table, variant),
+    queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       let builder = supa.from(table).select(select as never);
-      if (orderBy) {
-        builder = builder.order(orderBy.col, {
-          ascending: orderBy.ascending ?? false,
-        });
+      if (orderCol) {
+        builder = builder.order(orderCol, { ascending: orderAsc });
+      }
+      if (limit && limit > 0) {
+        builder = builder.limit(limit);
       }
       const { data, error: err } = await builder;
-      if (!mounted.current) return;
       if (err) {
-        setError(err.message);
-      } else {
-        setRows((data as unknown as T[]) ?? []);
-        setError(null);
+        throw new Error(err.message);
       }
-      setLoading(false);
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(e instanceof Error ? e.message : "Gagal memuat data");
-      setLoading(false);
-    }
-    // orderBy opsional: kolom & arah dipecah ke primitif agar tidak
-    // memicu re-fetch karena object identity berubah tiap render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, select, orderBy?.col, orderBy?.ascending]);
-
-  useEffect(() => {
-    mounted.current = true;
-    // Defer fetch ke task berikut (0 ms) agar effect body tidak memanggil
-    // setState sinkron — pola lint-safe untuk efek fetch async.
-    const t = setTimeout(() => void fetch_(), 0);
-    return () => {
-      mounted.current = false;
-      clearTimeout(t);
-    };
-  }, [fetch_]);
+      return (data as unknown as T[]) ?? [];
+    },
+  });
 
   const data = useMemo(
-    () => (rows !== null ? mapFn(rows) : []),
-    [rows, mapFn]
+    () => (query.data ? mapFn(query.data) : []),
+    [query.data, mapFn]
   );
 
+  const refetchFn = query.refetch;
   const refetch = useCallback(() => {
-    setLoading(true);
-    void fetch_();
-  }, [fetch_]);
+    void refetchFn();
+  }, [refetchFn]);
 
-  return { data, loading, error, refetch };
+  return {
+    data,
+    loading: query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 // ─── Hooks per domain ────────────────────────────────────────────────────────
 
-/** Aset + seluruh riwayatnya (2 query digabung). */
+/** Aset + seluruh riwayatnya (2 query digabung, di-cache bersama). */
 export function useAsets(): SupabaseQueryResult<AsetMapped> {
-  const [asetRows, setAsetRows] = useState<AsetRow[] | null>(null);
-  const [riwRows, setRiwRows] = useState<RiwayatAsetRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(true);
+  const scope = useQueryScope();
 
-  const fetch_ = useCallback(async () => {
-    try {
+  const query = useQuery<
+    { asets: AsetRow[]; riwayat: RiwayatAsetRow[] },
+    Error
+  >({
+    queryKey: queryKeys.asets(scope),
+    queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       const [{ data: aData, error: aErr }, { data: rData }] = await Promise.all([
         supa.from("asets").select("*"),
         supa.from("riwayat_aset").select("*"),
       ]);
-      if (!mounted.current) return;
       if (aErr) {
-        setError(aErr.message);
-      } else {
-        setAsetRows((aData as unknown as AsetRow[]) ?? []);
-        setRiwRows((rData as unknown as RiwayatAsetRow[]) ?? []);
-        setError(null);
+        throw new Error(aErr.message);
       }
-      setLoading(false);
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(e instanceof Error ? e.message : "Gagal memuat aset");
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    mounted.current = true;
-    // Defer fetch ke task berikut (0 ms) agar effect body tidak memanggil
-    // setState sinkron — pola lint-safe untuk efek fetch async.
-    const t = setTimeout(() => void fetch_(), 0);
-    return () => {
-      mounted.current = false;
-      clearTimeout(t);
-    };
-  }, [fetch_]);
+      return {
+        asets: (aData as unknown as AsetRow[]) ?? [],
+        riwayat: (rData as unknown as RiwayatAsetRow[]) ?? [],
+      };
+    },
+  });
 
   const data = useMemo(
-    () => (asetRows !== null ? mapAsets(asetRows, riwRows) : []),
-    [asetRows, riwRows]
+    () =>
+      query.data ? mapAsets(query.data.asets, query.data.riwayat) : [],
+    [query.data]
   );
 
-  // Data hidup — hanya setelah ambil pertama selesai (tidak dobel saat pasang).
-  const sudahDimuat = useRef(false);
-  useEffect(() => {
-    if (asetRows !== null) sudahDimuat.current = true;
-  }, [asetRows]);
-  gunakanDataHidup({ ambil: fetch_, siap: () => sudahDimuat.current });
-
+  const refetchFn = query.refetch;
   const refetch = useCallback(() => {
-    setLoading(true);
-    void fetch_();
-  }, [fetch_]);
+    void refetchFn();
+  }, [refetchFn]);
 
-  return { data, loading, error, refetch };
+  return {
+    data,
+    loading: query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 /** Aset tunggal + riwayatnya (untuk halaman detail/edit). */
@@ -281,61 +218,49 @@ export interface UseAsetByIdResult {
 }
 
 export function useAsetById(id: string | undefined): UseAsetByIdResult {
-  const [row, setRow] = useState<AsetRow | null>(null);
-  const [riw, setRiw] = useState<RiwayatAsetRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(true);
+  const scope = useQueryScope();
 
-  const fetch_ = useCallback(async () => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-    try {
+  const query = useQuery<
+    { row: AsetRow | null; riw: RiwayatAsetRow[] },
+    Error
+  >({
+    queryKey: queryKeys.asetById(scope, id ?? ""),
+    enabled: Boolean(id),
+    queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       const [a, r] = await Promise.all([
-        supa.from("asets").select("*").eq("id", id).maybeSingle(),
-        supa.from("riwayat_aset").select("*").eq("aset_id", id),
+        supa.from("asets").select("*").eq("id", id!).maybeSingle(),
+        supa.from("riwayat_aset").select("*").eq("aset_id", id!),
       ]);
-      if (!mounted.current) return;
       if (a.error) {
-        setError(a.error.message);
-      } else {
-        setRow((a.data as AsetRow | null) ?? null);
-        setRiw((r.data as unknown as RiwayatAsetRow[]) ?? []);
-        setError(null);
+        throw new Error(a.error.message);
       }
-      setLoading(false);
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(e instanceof Error ? e.message : "Gagal memuat aset");
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    mounted.current = true;
-    // Defer fetch ke task berikut (0 ms) agar effect body tidak memanggil
-    // setState sinkron — pola lint-safe untuk efek fetch async.
-    const t = setTimeout(() => void fetch_(), 0);
-    return () => {
-      mounted.current = false;
-      clearTimeout(t);
-    };
-  }, [fetch_]);
+      return {
+        row: (a.data as AsetRow | null) ?? null,
+        riw: (r.data as unknown as RiwayatAsetRow[]) ?? [],
+      };
+    },
+  });
 
   const data = useMemo(
-    () => (row !== null ? (mapAsets([row], riw)[0] ?? null) : null),
-    [row, riw]
+    () =>
+      query.data?.row !== null && query.data?.row !== undefined
+        ? (mapAsets([query.data.row], query.data.riw)[0] ?? null)
+        : null,
+    [query.data]
   );
 
+  const refetchFn = query.refetch;
   const refetch = useCallback(() => {
-    setLoading(true);
-    void fetch_();
-  }, [fetch_]);
+    void refetchFn();
+  }, [refetchFn]);
 
-  return { data, loading, error, refetch };
+  return {
+    data,
+    loading: Boolean(id) && query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 export function useLogbooks(): SupabaseQueryResult<LogbookMapped> {
@@ -357,57 +282,48 @@ export function useChecklists(): SupabaseQueryResult<ChecklistMapped> {
 }
 
 export function useChecklistTemplates(): SupabaseQueryResult<ChecklistTemplateMapped> {
-  const [tplRows, setTplRows] = useState<ChecklistTemplateRow[] | null>(null);
-  const [itemRows, setItemRows] = useState<ChecklistItemRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(true);
+  const scope = useQueryScope();
 
-  const fetch_ = useCallback(async () => {
-    try {
+  const query = useQuery<
+    { templates: ChecklistTemplateRow[]; items: ChecklistItemRow[] },
+    Error
+  >({
+    queryKey: queryKeys.templates(scope),
+    queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       const [{ data: tData, error: tErr }, { data: iData }] = await Promise.all([
         supa.from("checklist_templates").select("*"),
         supa.from("checklist_items").select("*"),
       ]);
-      if (!mounted.current) return;
       if (tErr) {
-        setError(tErr.message);
-      } else {
-        setTplRows((tData as unknown as ChecklistTemplateRow[]) ?? []);
-        setItemRows((iData as unknown as ChecklistItemRow[]) ?? []);
-        setError(null);
+        throw new Error(tErr.message);
       }
-      setLoading(false);
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(e instanceof Error ? e.message : "Gagal memuat template");
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    mounted.current = true;
-    // Defer fetch ke task berikut (0 ms) agar effect body tidak memanggil
-    // setState sinkron — pola lint-safe untuk efek fetch async.
-    const t = setTimeout(() => void fetch_(), 0);
-    return () => {
-      mounted.current = false;
-      clearTimeout(t);
-    };
-  }, [fetch_]);
+      return {
+        templates: (tData as unknown as ChecklistTemplateRow[]) ?? [],
+        items: (iData as unknown as ChecklistItemRow[]) ?? [],
+      };
+    },
+  });
 
   const data = useMemo(
-    () => (tplRows !== null ? mapChecklistTemplates(tplRows, itemRows) : []),
-    [tplRows, itemRows]
+    () =>
+      query.data
+        ? mapChecklistTemplates(query.data.templates, query.data.items)
+        : [],
+    [query.data]
   );
 
+  const refetchFn = query.refetch;
   const refetch = useCallback(() => {
-    setLoading(true);
-    void fetch_();
-  }, [fetch_]);
+    void refetchFn();
+  }, [refetchFn]);
 
-  return { data, loading, error, refetch };
+  return {
+    data,
+    loading: query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 export function useEwsTickets(): SupabaseQueryResult<EwsTicketMapped> {
@@ -448,12 +364,19 @@ export function useNotifications(): SupabaseQueryResult<NotifikasiMapped> {
   );
 }
 
-export function useActivityLog(): SupabaseQueryResult<LogAktivitasMapped> {
+/**
+ * Log aktivitas dari Supabase. Default membatasi 500 baris terbaru agar muat
+ * halaman tetap cepat meski log sudah ribuan baris; kirim `null` untuk semua.
+ */
+export function useActivityLog(
+  limit: number | null = 500
+): SupabaseQueryResult<LogAktivitasMapped> {
   return useSupabaseTable<ActivityLogRow, LogAktivitasMapped>(
     "activity_log",
     "*",
     mapActivityLog,
-    { col: "tanggal", ascending: false }
+    { col: "tanggal", ascending: false },
+    limit
   );
 }
 
@@ -469,10 +392,58 @@ export function useRiwayatOperasi(): SupabaseQueryResult<RiwayatOperasiMapped> {
 export function useBeritaAcara(): SupabaseQueryResult<BeritaAcaraMapped> {
   return useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
-    "*",
+    BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
     { col: "tanggal_buat", ascending: false }
   );
+}
+
+export interface UseBeritaAcaraByIdResult {
+  data: BeritaAcaraMapped | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => void;
+}
+
+/** Detail 1 Berita Acara lengkap termasuk `foto_bukti`. */
+export function useBeritaAcaraById(
+  id: string | undefined
+): UseBeritaAcaraByIdResult {
+  const scope = useQueryScope();
+
+  const query = useQuery<BeritaAcaraRow | null, Error>({
+    queryKey: queryKeys.beritaAcaraById(scope, id ?? ""),
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const supa = getSupabaseBrowserClient();
+      const { data, error: err } = await supa
+        .from("berita_acara")
+        .select("*")
+        .eq("id", id!)
+        .maybeSingle();
+      if (err) {
+        throw new Error(err.message);
+      }
+      return (data as unknown as BeritaAcaraRow | null) ?? null;
+    },
+  });
+
+  const data = useMemo(
+    () => (query.data ? (mapBeritaAcara([query.data])[0] ?? null) : null),
+    [query.data]
+  );
+
+  const refetchFn = query.refetch;
+  const refetch = useCallback(() => {
+    void refetchFn();
+  }, [refetchFn]);
+
+  return {
+    data,
+    loading: Boolean(id) && query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 export function useAntreanVerifikasi(): SupabaseQueryResult<AntreanVerifikasiMapped> {
@@ -486,12 +457,6 @@ export function useAntreanVerifikasi(): SupabaseQueryResult<AntreanVerifikasiMap
 
 /** Hapus berita acara dari in-memory + Supabase (hanya ADMIN_IT & PENGELOLA_BMN). */
 export async function hapusBeritaAcara(id: string): Promise<boolean> {
-  // Note: useBeritaAcara hook uses useSupabaseTable internally,
-  // so we need to fetch and delete directly here.
-  // The hook's data is managed by useSupabaseTable, which we cannot
-  // easily mutate from outside. Instead, we'll refetch after delete.
-  // This function is meant to be called from the page component.
-  
   try {
     const supa = getSupabaseBrowserClient();
     const { error } = await supa.from("berita_acara").delete().eq("id", id);
@@ -499,21 +464,21 @@ export async function hapusBeritaAcara(id: string): Promise<boolean> {
       console.error("[use-supabase-data] DELETE berita_acara ditolak RLS:", error.message, error.details);
       return false;
     }
+    await invalidateTable("berita_acara");
   } catch {
     // Offline / Supabase belum dikonfigurasi — tetap return true (in-memory tidak diubah di sini)
   }
   return true;
 }
 
+const mapUsersList = (rows: UserRow[]) =>
+  [...rows].map(mapUser).sort((a, b) => a.nama.localeCompare(b.nama));
+
+const mapUsersRaw = (rows: UserRow[]) => rows.map(mapUser);
+
 /** Daftar pengguna (dipakai halaman Admin IT). */
 export function useSupabaseUsers(): SupabaseQueryResult<UserInfo> {
-  return useSupabaseTable<UserRow, UserInfo>(
-    "users",
-    "*",
-    // Urutkan di luar query agar tidak andalkan kolom tertentu:
-    (rows) =>
-      [...rows].map(mapUser).sort((a, b) => a.nama.localeCompare(b.nama))
-  );
+  return useSupabaseTable<UserRow, UserInfo>("users", "*", mapUsersList);
 }
 
 // ─── KARTU PENANGGUNG JAWAB (monitor alur kerusakan → perbaikan) ───────────
@@ -583,12 +548,12 @@ export function useKartuPenanggungJawab(): HasilKartuPJ {
   const usersQ = useSupabaseTable<UserRow, UserInfo>(
     "users",
     "*",
-    (rows) => rows.map(mapUser)
+    mapUsersRaw
   );
   const asetsQ = useAsets();
   const baQ = useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
-    "*",
+    BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
     { col: "tanggal_buat", ascending: false }
   );
@@ -839,7 +804,7 @@ export function useAuditKepatuhan(periode?: string): HasilAuditKepatuhan {
   const usersQ = useSupabaseTable<UserRow, UserInfo>(
     "users",
     "*",
-    (rows) => rows.map(mapUser)
+    mapUsersRaw
   );
   const asetsQ = useAsets();
   const checklistQ = useSupabaseTable<ChecklistHarianRow, ChecklistMapped>(
@@ -850,7 +815,7 @@ export function useAuditKepatuhan(periode?: string): HasilAuditKepatuhan {
   );
   const baQ = useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
-    "*",
+    BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
     { col: "tanggal_buat", ascending: false }
   );

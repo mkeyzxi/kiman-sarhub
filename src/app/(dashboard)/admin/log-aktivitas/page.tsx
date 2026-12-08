@@ -31,7 +31,7 @@ import {
   labelKategori,
   type LogKategori,
 } from "@/components/shared/log-aktivitas";
-import { formatTanggalWaktu } from "@/components/shared/mock-data";
+import { formatTanggalWaktu } from "@/lib/domain-helpers";
 import { DataError } from "@/components/shared/data-state";
 import { LogAktivitasPageSkeleton } from "@/components/shared/skeletons/log-aktivitas";
 import { cn } from "@/lib/utils";
@@ -55,8 +55,11 @@ interface LogEnriched {
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 export default function LogAktivitasPage() {
+  const [muatSemua, setMuatSemua] = useState(false);
   const { data: users, loading: usersLoading } = useSupabaseUsers();
-  const { data: logs, loading, error, refetch } = useActivityLog();
+  const { data: logs, loading, error, refetch } = useActivityLog(
+    muatSemua ? null : 500
+  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const [kategori, setKategori] = useState<LogKategori>("Semua");
@@ -171,6 +174,25 @@ export default function LogAktivitasPage() {
           </p>
         </div>
       </div>
+
+      {/* Indikator pembatasan 500 baris terbaru + tombol Muat Semua Log */}
+      {!muatSemua && logs.length >= 500 && (
+        <div className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Menampilkan <strong>500 log aktivitas terbaru</strong>. Pencarian
+            dan filter tanggal belum mencakup log yang lebih lama.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setMuatSemua(true)}
+            className="shrink-0 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+          >
+            Muat Semua Log
+          </Button>
+        </div>
+      )}
 
       {/* Search + Filter */}
       <div className="sm:px-2 sm:space-y-3 space-y-4">

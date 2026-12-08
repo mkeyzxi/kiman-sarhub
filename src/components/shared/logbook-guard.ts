@@ -2,7 +2,7 @@ import {
   cariAsetDariJenisUnit,
   type Aset,
   type LogbookPerjalanan,
-} from "@/components/shared/mock-data";
+} from "@/lib/domain-helpers";
 
 /**
  * Aturan kelayakan unit untuk logbook keberangkatan BARU.

@@ -1,8 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { type EWSTicket, type TingkatKeparahan, type StatusTicket } from "./mock-data";
+import { invalidateTable, queryKeys } from "@/lib/query-client";
+import { useQueryScope } from "@/components/shared/query-provider";
+import type { EwsTicketRow } from "@/types/supabase";
+import { type EWSTicket, type TingkatKeparahan, type StatusTicket } from "@/lib/domain-helpers";
 
 /**
  * Store tiket EWS:
@@ -38,14 +42,23 @@ export function useTickets(): EWSTicket[] {
   return useSyncExternalStore(subscribe, () => tickets, getServerSnapshot);
 }
 
+function mapTicketRow(r: EwsTicketRow): EWSTicket {
+  return {
+    id: r.id,
+    asetId: r.aset_id ?? "",
+    judul: r.judul,
+    deskripsi: r.deskripsi ?? "",
+    tingkatKeparahan: (r.tingkat_keparahan ?? "Sedang") as TingkatKeparahan,
+    status: (r.status ?? "Menunggu") as StatusTicket,
+    tanggalBuat: r.tanggal_buat ?? "",
+    tanggalUpdate: r.tanggal_update ?? "",
+    assignedTo: r.assigned_to ?? "",
+  };
+}
+
 /**
- * Hook: tiket dari Supabase + in-memory, digabung.
- *
- * - In-memory (termasuk saat update status dalam sesi) selalu menang.
- * - Hasil fetch Supabase di-mapping penuh ke bentuk `EWSTicket` agar
- *   tipe identik dengan data in-memory.
- * - Semua setState dilakukan **setelah await** (async boundary) sehingga
- *   aman terhadap aturan lint `react-hooks/set-state-in-effect`.
+ * Hook: tiket dari Supabase (via React Query cache bersama) + in-memory overlay,
+ * digabung dengan dedup ID sehingga overlay sesi berjalan selalu menang.
  */
 export function useTicketsCombined(): {
   data: EWSTicket[];
@@ -53,81 +66,57 @@ export function useTicketsCombined(): {
   error: string | null;
   refetch: () => void;
 } {
-  const [supaData, setSupaData] = useState<EWSTicket[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [memoryData, setMemoryData] = useState<EWSTicket[]>(() => [...tickets]);
-  const mounted = useRef(true);
+  const scope = useQueryScope();
+  const memoryData = useSyncExternalStore(
+    subscribe,
+    () => tickets,
+    getServerSnapshot
+  );
 
-  // Ikut pembaruan in-memory (tiket baru / ubah status) lewat emit().
-  useEffect(() => {
-    const onChange = () => setMemoryData([...tickets]);
-    listeners.add(onChange);
-    return () => {
-      listeners.delete(onChange);
-    };
-  }, []);
-
-  const fetch_ = useCallback(async () => {
-    try {
+  const query = useQuery<EwsTicketRow[], Error>({
+    queryKey: queryKeys.table(scope, "ews_tickets", "*:tanggal_buat:desc"),
+    queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       const { data, error: err } = await supa
         .from("ews_tickets")
         .select("*")
         .order("tanggal_buat", { ascending: false });
-      if (!mounted.current) return;
       if (err) {
-        setError(err.message);
-      } else {
-        const mapped: EWSTicket[] = (data ?? []).map((r) => ({
-          id: r.id,
-          asetId: r.aset_id ?? "",
-          judul: r.judul,
-          deskripsi: r.deskripsi,
-          tingkatKeparahan: r.tingkat_keparahan as TingkatKeparahan,
-          status: r.status as StatusTicket,
-          tanggalBuat: r.tanggal_buat ?? "",
-          tanggalUpdate: r.tanggal_update ?? "",
-          assignedTo: r.assigned_to ?? "",
-        }));
-        setSupaData(mapped);
-        setError(null);
+        throw new Error(err.message);
       }
-      setLoading(false);
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(e instanceof Error ? e.message : "Gagal memuat tiket EWS");
-      setLoading(false);
+      return (data as unknown as EwsTicketRow[]) ?? [];
+    },
+  });
+
+  const supaData = useMemo(
+    () => (query.data ? query.data.map(mapTicketRow) : []),
+    [query.data]
+  );
+
+  // Gabungan: in-memory overlay dulu (sesi berjalan), lalu Supabase (dedup ID).
+  const data = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: EWSTicket[] = [];
+    for (const t of [...memoryData, ...supaData]) {
+      if (!seen.has(t.id)) {
+        seen.add(t.id);
+        combined.push(t);
+      }
     }
-  }, []);
+    return combined;
+  }, [memoryData, supaData]);
 
-  useEffect(() => {
-    mounted.current = true;
-    // Defer 0 ms agar effect body tidak memanggil setState sinkron.
-    const t = setTimeout(() => void fetch_(), 0);
-    return () => {
-      mounted.current = false;
-      clearTimeout(t);
-    };
-  }, [fetch_]);
-
-  // Gabungan: in-memory dulu (sesi berjalan), lalu Supabase.
-  // Seed mock ewsTickets DIBUANG — hanya database + sesi yang ditampilkan.
-  const seen = new Set<string>();
-  const data: EWSTicket[] = [];
-  for (const t of [...memoryData, ...(supaData ?? [])]) {
-    if (!seen.has(t.id)) {
-      seen.add(t.id);
-      data.push(t);
-    }
-  }
-
+  const refetchFn = query.refetch;
   const refetch = useCallback(() => {
-    setLoading(true);
-    void fetch_();
-  }, [fetch_]);
+    void refetchFn();
+  }, [refetchFn]);
 
-  return { data, loading, error, refetch };
+  return {
+    data,
+    loading: query.isPending,
+    error: query.error?.message ?? null,
+    refetch,
+  };
 }
 
 export function getTicketById(id: string): EWSTicket | undefined {
@@ -154,6 +143,26 @@ function toSupabaseRow(t: EWSTicket) {
   };
 }
 
+/**
+ * Hapus item dari buffer in-memory setelah DB + React Query refetch selesai
+ * agar tidak muncul duplikasi atau item hilang sesaat saat transisi.
+ */
+function pruneMemoryTicketIfUnchanged(
+  id: string,
+  expectedStatus: StatusTicket,
+  expectedUpdated: string
+): void {
+  const cur = tickets.find((x) => x.id === id);
+  if (
+    cur &&
+    cur.status === expectedStatus &&
+    cur.tanggalUpdate === expectedUpdated
+  ) {
+    tickets = tickets.filter((x) => x.id !== id);
+    emit();
+  }
+}
+
 async function persistInsert(t: EWSTicket): Promise<void> {
   try {
     const supa = getSupabaseBrowserClient();
@@ -168,7 +177,10 @@ async function persistInsert(t: EWSTicket): Promise<void> {
         res.error.details ?? "",
         res.error.hint ?? ""
       );
+      return;
     }
+    await invalidateTable("ews_tickets");
+    pruneMemoryTicketIfUnchanged(t.id, t.status, t.tanggalUpdate);
   } catch (e) {
     console.error("[ews_tickets] INSERT tiket gagal (jaringan):", e);
   }
@@ -209,7 +221,14 @@ async function buatTiketBaru(data: TicketBaru): Promise<EWSTicket> {
 async function persistUpdate(id: string, t: EWSTicket): Promise<void> {
   try {
     const supa = getSupabaseBrowserClient();
-    await supa.from("ews_tickets").update({ status: t.status, tanggal_update: t.tanggalUpdate }).eq("id", id);
+    const { error } = await supa
+      .from("ews_tickets")
+      .update({ status: t.status, tanggal_update: t.tanggalUpdate })
+      .eq("id", id);
+    if (!error) {
+      await invalidateTable("ews_tickets");
+      pruneMemoryTicketIfUnchanged(id, t.status, t.tanggalUpdate);
+    }
   } catch {
     // Offline / Supabase belum dikonfigurasi — abaikan.
   }
@@ -239,6 +258,8 @@ export async function tambahTiketSupabase(data: TicketBaru): Promise<EWSTicket> 
     const supa = getSupabaseBrowserClient();
     const { error } = await supa.from("ews_tickets").insert(toSupabaseRow(tiket));
     if (error) throw new Error(error.message);
+    await invalidateTable("ews_tickets");
+    pruneMemoryTicketIfUnchanged(tiket.id, tiket.status, tiket.tanggalUpdate);
     return tiket;
   } catch (e) {
     // Gagal tersimpan → cabut dari in-memory agar UI & penomoran jujur.
@@ -268,13 +289,15 @@ export async function hapusTiket(id: string): Promise<boolean> {
   const indexToDelete = tickets.findIndex((t) => t.id === id);
   const itemTersimpan = indexToDelete !== -1 ? tickets[indexToDelete] : undefined;
   if (indexToDelete !== -1) {
-    tickets.splice(indexToDelete, 1);
+    tickets = tickets.filter((t) => t.id !== id);
     emit();
   }
 
   const rollback = () => {
     if (itemTersimpan && indexToDelete !== -1) {
-      tickets.splice(indexToDelete, 0, itemTersimpan);
+      const next = [...tickets];
+      next.splice(Math.min(indexToDelete, next.length), 0, itemTersimpan);
+      tickets = next;
       emit();
     }
   };
@@ -289,6 +312,7 @@ export async function hapusTiket(id: string): Promise<boolean> {
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
 
       if (res.ok) {
+        await invalidateTable("ews_tickets");
         return true;
       }
 
@@ -333,6 +357,7 @@ export async function hapusTiket(id: string): Promise<boolean> {
       rollback();
       return false;
     }
+    await invalidateTable("ews_tickets");
     return true;
   } catch {
     // Offline / Supabase belum dikonfigurasi — hanya sukses bila memang data in-memory.

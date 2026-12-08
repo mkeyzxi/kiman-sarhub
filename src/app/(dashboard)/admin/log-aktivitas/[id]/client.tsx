@@ -30,7 +30,7 @@ import {
   metadataLog,
   payloadDetail,
 } from "@/components/shared/log-aktivitas";
-import { formatTanggalWaktu } from "@/components/shared/mock-data";
+import { formatTanggalWaktu } from "@/lib/domain-helpers";
 import { roleLabels, roleDescriptions } from "@/config/navigation";
 import type { LogAktivitasMapped } from "@/components/shared/supabase-mock-mapper";
 import type { UserInfo } from "@/components/shared/use-supabase-data";

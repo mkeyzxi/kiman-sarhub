@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { invalidateTable } from "@/lib/query-client";
 import {
   logbookKeForm,
   angkaKePersen,
@@ -11,7 +12,7 @@ import {
   type FormLogbook,
   type LogbookPerjalanan,
   type StatusPenggunaan,
-} from "./mock-data";
+} from "@/lib/domain-helpers";
 
 /**
  * Store logbook perjalanan di sisi klien.
@@ -149,7 +150,10 @@ function toSupabaseRow(l: LogbookPerjalanan) {
 async function persistInsert(l: LogbookPerjalanan): Promise<void> {
   try {
     const supa = getSupabaseBrowserClient();
-    await supa.from("logbook_perjalanan").insert(toSupabaseRow(l));
+    const { error } = await supa.from("logbook_perjalanan").insert(toSupabaseRow(l));
+    if (!error) {
+      await invalidateTable("logbook_perjalanan");
+    }
   } catch {
     // Offline / Supabase belum dikonfigurasi — abaikan, data in-memory.
   }
@@ -161,7 +165,13 @@ async function persistInsert(l: LogbookPerjalanan): Promise<void> {
 async function persistUpdate(id: string, l: LogbookPerjalanan): Promise<void> {
   try {
     const supa = getSupabaseBrowserClient();
-    await supa.from("logbook_perjalanan").update(toSupabaseRow(l)).eq("id", id);
+    const { error } = await supa
+      .from("logbook_perjalanan")
+      .update(toSupabaseRow(l))
+      .eq("id", id);
+    if (!error) {
+      await invalidateTable("logbook_perjalanan");
+    }
   } catch {
     // Offline / Supabase belum dikonfigurasi — abaikan, data in-memory.
   }
@@ -338,6 +348,7 @@ export async function hapusLogbook(id: string): Promise<boolean> {
       emit();
       return false;
     }
+    await invalidateTable("logbook_perjalanan");
   } catch {
     // Offline / Supabase belum dikonfigurasi — hapus in-memory saja.
   }
@@ -359,6 +370,7 @@ export async function updateLogbookDB(
     .update(toSupabaseRow(baris))
     .eq("id", id);
   if (error) throw new Error(error.message);
+  await invalidateTable("logbook_perjalanan");
 }
 
 /** Hapus logbook di Supabase (throw bila gagal — untuk halaman admin). */
@@ -369,4 +381,5 @@ export async function hapusLogbookDB(id: string): Promise<void> {
     .delete()
     .eq("id", id);
   if (error) throw new Error(error.message);
+  await invalidateTable("logbook_perjalanan");
 }

@@ -19,6 +19,7 @@
  */
 
 import { getSupabaseBrowserClient } from "./supabase";
+import { clearSessionCache } from "./query-client";
 import type { UserRole } from "@/config/navigation";
 import { normalizeNip, nipToInternalEmail, isValidNip, INTERNAL_EMAIL_DOMAIN } from "./auth-identity";
 
@@ -162,6 +163,9 @@ export async function loginWithNip(
       } catch {
         // ignore
       }
+
+      // Bersihkan sisa cache sesi sebelumnya agar tidak terbawa ke akun baru.
+      clearSessionCache();
 
       return {
         data: {
@@ -318,6 +322,7 @@ export async function loginAsUser(targetNip: string) {
     localStorage.setItem("supabase-impersonated-as", targetNip);
     localStorage.setItem("supabase-dev-impersonation", "true");
   }
+  clearSessionCache();
 
   return {
     data: {
@@ -347,6 +352,7 @@ export async function logoutFromImpersonation() {
   }
 
   const { error } = await supabase.auth.signOut();
+  clearSessionCache();
   if (error) {
     console.error("Logout error:", error);
   }
