@@ -168,6 +168,7 @@ function useSupabaseTable<T, M>(
 /** Aset + seluruh riwayatnya (2 query digabung, di-cache bersama). */
 export function useAsets(): SupabaseQueryResult<AsetMapped> {
   const scope = useQueryScope();
+  const isAdminIT = scope.split(":")[0] === "ADMIN_IT";
 
   const query = useQuery<
     { asets: AsetRow[]; riwayat: RiwayatAsetRow[] },
@@ -176,8 +177,11 @@ export function useAsets(): SupabaseQueryResult<AsetMapped> {
     queryKey: queryKeys.asets(scope),
     queryFn: async () => {
       const supa = getSupabaseBrowserClient();
+      const asetsQuery = isAdminIT
+        ? supa.from("asets").select("*")
+        : supa.from("asets").select("*").neq("status", "Dihapus");
       const [{ data: aData, error: aErr }, { data: rData }] = await Promise.all([
-        supa.from("asets").select("*"),
+        asetsQuery,
         supa.from("riwayat_aset").select("*"),
       ]);
       if (aErr) {
@@ -190,11 +194,11 @@ export function useAsets(): SupabaseQueryResult<AsetMapped> {
     },
   });
 
-  const data = useMemo(
-    () =>
-      query.data ? mapAsets(query.data.asets, query.data.riwayat) : [],
-    [query.data]
-  );
+  const data = useMemo(() => {
+    if (!query.data) return [];
+    const mapped = mapAsets(query.data.asets, query.data.riwayat);
+    return isAdminIT ? mapped : mapped.filter((a) => a.status !== "Dihapus");
+  }, [query.data, isAdminIT]);
 
   const refetchFn = query.refetch;
   const refetch = useCallback(() => {
@@ -219,6 +223,7 @@ export interface UseAsetByIdResult {
 
 export function useAsetById(id: string | undefined): UseAsetByIdResult {
   const scope = useQueryScope();
+  const isAdminIT = scope.split(":")[0] === "ADMIN_IT";
 
   const query = useQuery<
     { row: AsetRow | null; riw: RiwayatAsetRow[] },
@@ -242,13 +247,11 @@ export function useAsetById(id: string | undefined): UseAsetByIdResult {
     },
   });
 
-  const data = useMemo(
-    () =>
-      query.data?.row !== null && query.data?.row !== undefined
-        ? (mapAsets([query.data.row], query.data.riw)[0] ?? null)
-        : null,
-    [query.data]
-  );
+  const data = useMemo(() => {
+    if (!query.data?.row) return null;
+    if (!isAdminIT && query.data.row.status === "Dihapus") return null;
+    return mapAsets([query.data.row], query.data.riw)[0] ?? null;
+  }, [query.data, isAdminIT]);
 
   const refetchFn = query.refetch;
   const refetch = useCallback(() => {

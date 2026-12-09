@@ -16,8 +16,16 @@ import {
   mergeLogbooksWithSupabase,
   getLogbookById,
   getAllLogbook,
+  hapusLogbook,
   resetLogbooksForTesting,
 } from "../logbook-store";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
+
+jest.mock("@/lib/supabase", () => ({
+  getSupabaseBrowserClient: jest.fn(() => {
+    throw new Error("Supabase mock offline");
+  }),
+}));
 import { type FormLogbook, type LogbookPerjalanan } from "../mock-data";
 
 // NIP mock untuk pengujian
@@ -789,5 +797,51 @@ describe("State jam keberangkatan/kembali — tidak hilang setelah simpan", () =
     if (!("error" in hasil)) {
       expect(hasil.logbook.jamBerangkat).toBe(jamBerangkatAsli);
     }
+  });
+});
+
+describe("hapusLogbook — penghapusan data Supabase & in-memory", () => {
+  beforeEach(() => {
+    resetLogbooksForTesting();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("mengembalikan true saat menghapus logbook yang hanya ada di database Supabase", async () => {
+    const selectMock = jest.fn().mockResolvedValue({
+      data: [{ id: "lp-db-only" }],
+      error: null,
+    });
+    const eqMock = jest.fn(() => ({ select: selectMock }));
+    const deleteMock = jest.fn(() => ({ eq: eqMock }));
+    (getSupabaseBrowserClient as jest.Mock).mockReturnValueOnce({
+      from: jest.fn(() => ({ delete: deleteMock })),
+    });
+
+    const ok = await hapusLogbook("lp-db-only");
+    expect(ok).toBe(true);
+    expect(deleteMock).toHaveBeenCalledTimes(1);
+    expect(eqMock).toHaveBeenCalledWith("id", "lp-db-only");
+  });
+
+  it("mengembalikan false dan me-rollback saat RLS menolak penghapusan (0 baris)", async () => {
+    const dibuat = buatLogbookSedang("08:00");
+    const selectMock = jest.fn().mockResolvedValue({
+      data: [],
+      error: { message: "new row violates row-level security" },
+    });
+    (getSupabaseBrowserClient as jest.Mock).mockReturnValueOnce({
+      from: jest.fn(() => ({
+        delete: jest.fn(() => ({
+          eq: jest.fn(() => ({ select: selectMock })),
+        })),
+      })),
+    });
+
+    const ok = await hapusLogbook(dibuat.id);
+    expect(ok).toBe(false);
+    expect(getLogbookById(dibuat.id)).toBeDefined();
   });
 });

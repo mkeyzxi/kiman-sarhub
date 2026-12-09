@@ -343,21 +343,29 @@ export async function hapusLogbook(id: string): Promise<boolean> {
   emit();
   try {
     const supa = getSupabaseBrowserClient();
-    const { error } = await supa
+    const { data: deleted, error } = await supa
       .from("logbook_perjalanan")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .select("id");
     if (error) {
       // Database menolak hapus — kembalikan snapshot lama.
       logbooks = snapshotSebelum;
       emit();
       return false;
     }
+    if (!deleted || deleted.length === 0) {
+      if (adaInMemory) return true;
+      logbooks = snapshotSebelum;
+      emit();
+      return false;
+    }
     await invalidateTable("logbook_perjalanan");
+    return true;
   } catch {
     // Offline / Supabase belum dikonfigurasi — hapus in-memory saja.
+    return adaInMemory;
   }
-  return adaInMemory;
 }
 
 /**

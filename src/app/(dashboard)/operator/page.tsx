@@ -1255,7 +1255,10 @@ export default function OperatorPage() {
     perbaikanQuery.refetch();
   };
 
-  const asetList = asetQuery.data;
+  const asetList = useMemo(
+    () => asetQuery.data.filter((a) => a.status !== "Dihapus"),
+    [asetQuery.data]
+  );
   const logbookList = logbookQuery.data;
   const templateList = templateQuery.data;
 

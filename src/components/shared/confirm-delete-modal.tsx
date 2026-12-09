@@ -62,13 +62,13 @@ export function ConfirmDeleteModal({
     <>
       {/* Backdrop: klik di luar kartu = tutup */}
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in-0 duration-200"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 animate-in fade-in-0 duration-200"
         onMouseDown={closeModal}
         role="presentation"
       >
         <Card
           className={cn(
-            "relative z-50 w-full max-w-md p-6 sm:rounded-xl rounded-lg",
+            "relative z-[60] w-full max-w-md p-6 sm:rounded-xl rounded-lg",
             "animate-in fade-in-0 zoom-in-95 duration-200"
           )}
           role="alertdialog"

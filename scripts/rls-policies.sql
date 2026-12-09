@@ -69,15 +69,33 @@ create policy users_update_self on public.users
 -- Pembuatan/ubah role user dilewatkan API Admin (service_role, bypass RLS).
 
 -- ─── 3. asets ──────────────────────────────────────────────────────────────--
+-- Aset berstatus 'Dihapus' (soft delete) HANYA boleh dilihat oleh ADMIN_IT.
+-- Policy tulis dipisah dari FOR ALL agar PENGELOLA_BMN tidak mendapat SELECT
+-- implisit atas baris 'Dihapus'.
 drop policy if exists asets_select on public.asets;
 create policy asets_select on public.asets
-  for select to authenticated using (true);
+  for select to authenticated
+  using (
+    coalesce(status, '') <> 'Dihapus'
+    or (select public.role_jwt()) = 'ADMIN_IT'
+  );
 
 drop policy if exists asets_manage_bmn on public.asets;
-create policy asets_manage_bmn on public.asets
-  for all to authenticated
+drop policy if exists asets_insert_bmn on public.asets;
+create policy asets_insert_bmn on public.asets
+  for insert to authenticated
+  with check ((select public.boleh_tulis_aset()));
+
+drop policy if exists asets_update_bmn on public.asets;
+create policy asets_update_bmn on public.asets
+  for update to authenticated
   using ((select public.boleh_tulis_aset()))
   with check ((select public.boleh_tulis_aset()));
+
+drop policy if exists asets_delete_bmn on public.asets;
+create policy asets_delete_bmn on public.asets
+  for delete to authenticated
+  using ((select public.boleh_tulis_aset()));
 
 -- ─── 4. riwayat_aset ───────────────────────────────────────────────────────--
 drop policy if exists riwayat_aset_select on public.riwayat_aset;

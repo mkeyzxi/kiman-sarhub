@@ -68,11 +68,15 @@ export default function PimpinanPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   // Data master dari Supabase.
   const {
-    data: asetList,
+    data: rawAsetList,
     loading: asetLoading,
     error: asetError,
     refetch: muatUlangAsets,
   } = useAsets();
+  const asetList = useMemo(
+    () => rawAsetList.filter((a) => a.status !== "Dihapus"),
+    [rawAsetList]
+  );
   // Kepatuhan personel — dihitung otomatis dari database (sama dengan /audit).
   const {
     data: kepatuhanList,
