@@ -36,10 +36,10 @@ async function requireAdminIT() {
   }
   const { data: row } = await supaAdmin()
     .from("users")
-    .select("role")
+    .select("role, aktif")
     .eq("id", user.id)
     .maybeSingle();
-  if (row?.role !== "ADMIN_IT") {
+  if (!row || row.aktif === false || row.role !== "ADMIN_IT") {
     return null;
   }
   return user;

@@ -3,7 +3,12 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { getQueryClient, invalidateTable, queryKeys } from "@/lib/query-client";
+import {
+  getQueryClient,
+  invalidateTable,
+  queryKeys,
+  registerSessionCacheReset,
+} from "@/lib/query-client";
 import { useQueryScope } from "@/components/shared/query-provider";
 import {
   BERITA_ACARA_LIST_COLUMNS,
@@ -28,6 +33,12 @@ import type { BeritaAcaraRow } from "@/types/supabase";
 const beritaAcaraList: BeritaAcara[] = [];
 const pendingLocalIds = new Set<string>();
 let lastSyncedScope = "anon:anon";
+
+registerSessionCacheReset(() => {
+  beritaAcaraList.length = 0;
+  pendingLocalIds.clear();
+  lastSyncedScope = "anon:anon";
+});
 
 async function fetchBeritaAcaraRows(): Promise<BeritaAcaraRow[]> {
   const supa = getSupabaseBrowserClient();
@@ -310,7 +321,9 @@ async function persistInsert(b: BeritaAcara): Promise<void> {
       );
       return;
     }
-    pendingLocalIds.delete(b.id);
+    // Pertahankan `b.id` di `pendingLocalIds` sampai `syncListWithRows` benar-benar
+    // menerima baris dari DB — mencegah celah hilang sesaat bila tidak ada
+    // observer list aktif saat `invalidateTable` berjalan.
     await invalidateTable("berita_acara");
   } catch (e) {
     console.error("[berita-acara] INSERT draf gagal (jaringan):", e);

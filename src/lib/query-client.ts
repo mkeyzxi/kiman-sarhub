@@ -156,13 +156,33 @@ export function invalidateTable(
   return invalidateTables([target], client);
 }
 
+const sessionResetCallbacks = new Set<() => void>();
+
+/**
+ * Daftarkan callback pembersihan state in-memory (hybrid stores) agar ikut
+ * terhapus tuntas setiap kali `clearSessionCache()` dipanggil.
+ */
+export function registerSessionCacheReset(cb: () => void): () => void {
+  sessionResetCallbacks.add(cb);
+  return () => {
+    sessionResetCallbacks.delete(cb);
+  };
+}
+
 /**
  * Bersihkan seluruh cache sesi aktif (dipanggil saat logout, akun nonaktif,
- * atau pergantian user/role).
+ * atau pergantian user/role), termasuk store in-memory lokal.
  */
 export function clearSessionCache(
   client: QueryClient = getQueryClient()
 ): void {
   client.clear();
+  sessionResetCallbacks.forEach((cb) => {
+    try {
+      cb();
+    } catch {
+      // Jangan gagalkan pembersihan callback lain jika salah satu error
+    }
+  });
 }
 

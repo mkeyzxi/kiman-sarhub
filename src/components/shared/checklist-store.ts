@@ -3,7 +3,11 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { invalidateTable, queryKeys } from "@/lib/query-client";
+import {
+  invalidateTable,
+  queryKeys,
+  registerSessionCacheReset,
+} from "@/lib/query-client";
 import { useQueryScope } from "@/components/shared/query-provider";
 import type { ChecklistHarianRow } from "@/types/supabase";
 import {
@@ -33,6 +37,13 @@ function emit() {
   memorySnapshot = [...memory];
   listeners.forEach((l) => l());
 }
+
+registerSessionCacheReset(() => {
+  if (memory.length > 0) {
+    memory.length = 0;
+  }
+  emit();
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

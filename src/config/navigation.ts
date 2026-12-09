@@ -267,6 +267,12 @@ export function canAccessPath(
   // harian, tanpa logbook perjalanan. Akses ke detail checklist & berita
   // acara milik sendiri diizinkan seperti operator.
   if (role === "AKUNTOR") {
+    if (
+      pathname === "/operator/logbook" ||
+      pathname.startsWith("/operator/logbook/")
+    ) {
+      return false;
+    }
     if (pathname === "/operator") {
       return true;
     }

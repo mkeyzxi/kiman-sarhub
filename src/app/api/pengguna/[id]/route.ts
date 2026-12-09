@@ -36,10 +36,10 @@ async function requireAdminIT() {
   }
   const { data: row } = await supaAdmin()
     .from("users")
-    .select("role")
+    .select("role, aktif")
     .eq("id", user.id)
     .maybeSingle();
-  if (row?.role !== "ADMIN_IT") {
+  if (!row || row.aktif === false || row.role !== "ADMIN_IT") {
     return null;
   }
   return user;
@@ -141,6 +141,20 @@ export async function PUT(
       }
     }
 
+    // Ambil snapshot sebelum update agar perubahan NIP & audit log akurat.
+    const { data: beforeRow } = await supaAdmin()
+      .from("users")
+      .select("id, nama, nip, email, role, aktif")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!beforeRow) {
+      return Response.json(
+        { error: "Pengguna tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
     // ── Update public.users ────────────────────────────────────────────
     const updatePayload: UserUpdate = {
       updated_at: new Date().toISOString(),
@@ -167,13 +181,7 @@ export async function PUT(
     // identitas di auth.users juga harus ikut berubah, agar NIP baru
     // bisa dipakai untuk login.
     let authEmailToUpdate: string | undefined;
-    const existingEmailBefore = data.email;
-    const existingNipBefore = (await supaAdmin()
-      .from("users")
-      .select("nip")
-      .eq("id", id)
-      .single()
-      .then((r) => r.data?.nip ?? ""));
+    const existingNipBefore = beforeRow.nip ?? "";
 
     // Jika NIP yang baru ≠ NIP yang lama → perlu regenerate email auth
     if (normalizeNip && normalizeNip !== existingNipBefore) {
@@ -217,14 +225,7 @@ export async function PUT(
 
     // ── Catat aktivitas UPDATE ke activity_log ────────────────────────
     await logUpdateServer("users", {
-      before: {
-        id,
-        nama: data.nama,
-        nip: data.nip,
-        email: data.email,
-        role: data.role,
-        aktif: data.aktif,
-      },
+      before: beforeRow,
       after: {
         id,
         nama: nama ?? data.nama,

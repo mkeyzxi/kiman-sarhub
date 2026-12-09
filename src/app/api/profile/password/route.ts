@@ -34,8 +34,20 @@ export async function POST(request: Request) {
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
-    // Baca user_metadata (butuh service_role; fallback: prefix dari user.email)
+    // Baca status akun & user_metadata (pastikan akun masih aktif)
     const supabaseAdmin = createSupabaseAdminClient();
+    const { data: profileRow } = await supabaseAdmin
+      .from("users")
+      .select("aktif")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!profileRow || profileRow.aktif === false) {
+      return NextResponse.json(
+        { error: "Akun Anda nonaktif. Silahkan menghubungi admin." },
+        { status: 403 }
+      );
+    }
+
     const { data: authUserResp } =
       await supabaseAdmin.auth.admin.getUserById(user.id);
     const nip =

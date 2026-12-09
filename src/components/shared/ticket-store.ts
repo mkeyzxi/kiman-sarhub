@@ -3,7 +3,11 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { invalidateTable, queryKeys } from "@/lib/query-client";
+import {
+  invalidateTable,
+  queryKeys,
+  registerSessionCacheReset,
+} from "@/lib/query-client";
 import { useQueryScope } from "@/components/shared/query-provider";
 import type { EwsTicketRow } from "@/types/supabase";
 import { type EWSTicket, type TingkatKeparahan, type StatusTicket } from "@/lib/domain-helpers";
@@ -25,6 +29,11 @@ const listeners = new Set<() => void>();
 function emit() {
   listeners.forEach((l) => l());
 }
+
+registerSessionCacheReset(() => {
+  tickets = [];
+  emit();
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

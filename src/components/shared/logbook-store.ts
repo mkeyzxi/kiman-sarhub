@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { invalidateTable } from "@/lib/query-client";
+import { invalidateTable, registerSessionCacheReset } from "@/lib/query-client";
 import {
   logbookKeForm,
   angkaKePersen,
@@ -45,6 +45,11 @@ export function resetLogbooksForTesting(): void {
 function emit() {
   listeners.forEach((l) => l());
 }
+
+registerSessionCacheReset(() => {
+  logbooks = [];
+  emit();
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
