@@ -1,6 +1,6 @@
 import React from "react"
 import { render, screen } from "@testing-library/react"
-import ResponsiveTable from "../responsive-table"
+import ResponsiveTable, { type ResponsiveField } from "../responsive-table"
 
 // Mock data for testing
 const mockData = [
@@ -9,10 +9,12 @@ const mockData = [
   { id: "3", nama: "Kendaraan C", status: "Aktif", type: "Bus" },
 ]
 
-const mockFields = [
-  { key: "nama", header: "Nama", render: (row: any) => row.nama, hideBelowLg: false },
-  { key: "status", header: "Status", render: (row: any) => row.status, hideBelowLg: false },
-  { key: "type", header: "Type", render: (row: any) => row.type, hideBelowLg: true },
+type MockRow = (typeof mockData)[number]
+
+const mockFields: ResponsiveField<MockRow>[] = [
+  { key: "nama", header: "Nama", render: (row) => row.nama, hideBelowLg: false },
+  { key: "status", header: "Status", render: (row) => row.status, hideBelowLg: false },
+  { key: "type", header: "Type", render: (row) => row.type, hideBelowLg: true },
 ]
 
 describe("ResponsiveTable Component", () => {

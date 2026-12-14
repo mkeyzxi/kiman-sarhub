@@ -178,7 +178,7 @@ describe('Visibilitas Status Dihapus & Akurasi Total Aset /bmn', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText('RIB 01')).toBeInTheDocument()
+      expect(screen.getAllByText('RIB 01').length).toBeGreaterThan(0)
     })
 
     // Total Aset = 2 (ast-1 Standby + ast-2 Maintenance), bukan 3; dan ada card khusus Admin "Aset Dihapus" = 1
@@ -204,7 +204,7 @@ describe('Visibilitas Status Dihapus & Akurasi Total Aset /bmn', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText('RIB 01')).toBeInTheDocument()
+      expect(screen.getAllByText('RIB 01').length).toBeGreaterThan(0)
     })
 
     const bmnTotalCard = screen.getByRole("button", { name: /Total Aset/i });
