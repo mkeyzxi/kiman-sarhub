@@ -294,6 +294,11 @@ create policy ba_update on public.berita_acara
     or coalesce(pengaju_id, '') in ('', (select public.nip_jwt()))
   );
 
+drop policy if exists ba_delete on public.berita_acara;
+create policy ba_delete on public.berita_acara
+  for delete to authenticated
+  using ((select public.boleh_tulis_aset()));
+
 -- approvals
 drop policy if exists approvals_select on public.approvals;
 create policy approvals_select on public.approvals

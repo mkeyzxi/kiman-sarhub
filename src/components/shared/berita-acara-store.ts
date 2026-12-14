@@ -531,6 +531,15 @@ export function terapkanPatchBeritaAcara(
   Object.assign(ba, patch);
 }
 
+/** Hapus salinan in-memory berita acara setelah penghapusan DB berhasil. */
+export function hapusOverlayBeritaAcara(id: string): void {
+  pendingLocalIds.delete(id);
+  const idx = beritaAcaraList.findIndex((b) => b.id === id);
+  if (idx !== -1) {
+    beritaAcaraList.splice(idx, 1);
+  }
+}
+
 /**
  * Perbarui isi berita acara (bagian yang diisi PJ) — mutasi in-memory +
  * persist ke Supabase.

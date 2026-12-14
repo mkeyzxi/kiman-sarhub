@@ -57,14 +57,32 @@ export function createSupabaseAdminClient() {
 }
 
 /**
- * Ambil user yang sedang login berdasarkan session di cookies.
+ * Ambil user yang sedang login berdasarkan session di cookies,
+ * dengan fallback header `Authorization: Bearer <access_token>` bila cookie SSR usang.
  * @returns User Supabase, atau null jika belum login.
  */
-export async function getAuthenticatedUser() {
+export async function getAuthenticatedUser(request?: Request) {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  return user;
+  if (user) {
+    return user;
+  }
+
+  const authHeader = request?.headers.get("authorization") ?? "";
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      const {
+        data: { user: tokenUser },
+      } = await createSupabaseAdminClient().auth.getUser(token);
+      if (tokenUser) {
+        return tokenUser;
+      }
+    }
+  }
+
+  return null;
 }

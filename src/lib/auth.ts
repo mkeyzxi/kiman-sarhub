@@ -98,16 +98,8 @@ export async function loginWithNip(
     });
 
     if (error) {
-      // Log aktivitas login gagal
-      try {
-        const { insertLog } = await import("@/components/shared/db-writes");
-        const nipClean = normalizeNip(nip);
-        // RLS memblokir INSERT log oleh user anonim, jadi kita gunakan service role atau abaikan
-        // Tapi karena ini di frontend, kita tetap coba. Jika gagal, tidak apa-apa.
-        await insertLog("FAILED_LOGIN", "auth", `Login gagal untuk NIP ${nipClean}`, nipClean);
-      } catch {
-        // ignore
-      }
+      // RLS memblokir INSERT activity_log oleh pengguna anonim (belum terautentikasi),
+      // sehingga log tidak dikirim dari klien saat login gagal agar tidak memicu error console.
       return { data: null, error: error.message };
     }
 
