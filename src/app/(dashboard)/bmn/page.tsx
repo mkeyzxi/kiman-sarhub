@@ -104,7 +104,10 @@ export default function MasterDataBMNPage() {
 
   const filteredAset = useMemo(() => {
     const q = debouncedSearch.toLowerCase();
+    const isAdminIT = ses.role === "ADMIN_IT";
     return sortedAset.filter((aset) => {
+      const effectiveStatus = statusLive[aset.id] ?? aset.status;
+      if (!isAdminIT && effectiveStatus === "Dihapus") return false;
       const matchSearch =
         !q ||
         aset.nama.toLowerCase().includes(q) ||
@@ -114,12 +117,11 @@ export default function MasterDataBMNPage() {
         (aset.noPolisi ?? "").toLowerCase().includes(q) ||
         (aset.merk ?? "").toLowerCase().includes(q) ||
         (aset.tipe ?? "").toLowerCase().includes(q);
-      const effectiveStatus = statusLive[aset.id] ?? aset.status;
       const matchStatus =
         statusFilter === "Semua" || effectiveStatus === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [sortedAset, debouncedSearch, statusFilter, statusLive]);
+  }, [sortedAset, debouncedSearch, statusFilter, statusLive, ses.role]);
 
   // Pagination - panggil sebelum early return (pakai jumlah hasil filter)
   const pagination = usePagination(filteredAset.length, 20);
@@ -128,7 +130,13 @@ export default function MasterDataBMNPage() {
     [filteredAset, pagination.startIndex, pagination.endIndex]
   );
 
-  const totalAset = asetList.length;
+  const isAdminIT = ses.role === "ADMIN_IT";
+  const asetAktif = useMemo(
+    () => asetList.filter((a) => a.status !== "Dihapus"),
+    [asetList]
+  );
+  // Card Total Aset hanya menghitung aset aktif (tidak termasuk aset "Dihapus")
+  const totalAset = asetAktif.length;
   // Hitung dari status **live** (turunan logbook), bukan kolom DB saja:
   // unit yang masih ada logbook "Sedang Digunakan"-nya tampil terpakai.
   const statusCounts = useMemo(() => {
@@ -151,8 +159,10 @@ export default function MasterDataBMNPage() {
     "Total Aset": "Semua",
     Standby: "Standby",
     "Sedang Digunakan": "Sedang digunakan",
+    Maintenance: "Maintenance",
     "Rusak Berat": "Rusak Berat",
     "Rusak Ringan": "Rusak Ringan",
+    "Aset Dihapus": "Dihapus",
   };
 
   const klikKartuStat = (label: string) => {
@@ -181,7 +191,14 @@ export default function MasterDataBMNPage() {
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [tokenScroll]);
 
-  const stats = [
+  const stats: Array<{
+    label: string;
+    value: number;
+    icon: typeof Package;
+    iconBg: string;
+    iconColor: string;
+    subText?: string;
+  }> = [
     {
       label: "Total Aset",
       value: totalAset,
@@ -204,11 +221,11 @@ export default function MasterDataBMNPage() {
       iconColor: "text-primary",
     },
     {
-      label: "Rusak Berat",
-      value: hitung("Rusak Berat"),
+      label: "Maintenance",
+      value: hitung("Maintenance"),
       icon: Wrench,
-      iconBg: "bg-rose-100",
-      iconColor: "text-rose-600",
+      iconBg: "bg-slate-100",
+      iconColor: "text-slate-600",
     },
     {
       label: "Rusak Ringan",
@@ -217,6 +234,25 @@ export default function MasterDataBMNPage() {
       iconBg: "bg-amber-100",
       iconColor: "text-amber-600",
     },
+    {
+      label: "Rusak Berat",
+      value: hitung("Rusak Berat"),
+      icon: Wrench,
+      iconBg: "bg-rose-100",
+      iconColor: "text-rose-600",
+    },
+    ...(isAdminIT
+      ? [
+          {
+            label: "Aset Dihapus",
+            value: hitung("Dihapus"),
+            subText: "Khusus Admin IT",
+            icon: Trash,
+            iconBg: "bg-rose-50",
+            iconColor: "text-rose-600",
+          },
+        ]
+      : []),
   ];
 
   // Early return setelah semua hooks
@@ -256,7 +292,7 @@ export default function MasterDataBMNPage() {
           jadi grid pada >= sm, sehingga di mobile ia tetap <div> block dan
           `gap-4` tidak berlaku — kartu saling menempel dan border bawahnya
           tertutup kartu berikutnya (yang punya bg-white). */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {stats.map((stat) => {
           // Kartu aktif bila filter saat ini = status target kartu.
           // Pemetaan dipakai agar "Sedang Digunakan" (label) cocok dengan
@@ -295,6 +331,9 @@ export default function MasterDataBMNPage() {
                     <p className={`text-sm ${aktif ? "font-semibold text-primary" : "text-slate-600"}`}>
                       {stat.label}
                     </p>
+                    {stat.subText && (
+                      <p className="mt-0.5 text-[11px] text-rose-600">{stat.subText}</p>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -326,6 +365,7 @@ export default function MasterDataBMNPage() {
                 {s}
               </option>
             ))}
+            {isAdminIT && <option value="Dihapus">Dihapus</option>}
           </Select>
           <SortControl
             options={[
@@ -443,8 +483,10 @@ export default function MasterDataBMNPage() {
               key: "aksi",
               header: "Aksi",
               render: (row) => {
-                // Hanya ADMIN_IT dan PENGELOLA_BMN yang boleh hapus aset
-                const boleHapus = ses.role === "ADMIN_IT" || ses.role === "PENGELOLA_BMN";
+                // Hanya ADMIN_IT dan PENGELOLA_BMN yang boleh hapus aset (selama belum berstatus Dihapus)
+                const boleHapus =
+                  (ses.role === "ADMIN_IT" || ses.role === "PENGELOLA_BMN") &&
+                  row.status !== "Dihapus";
                 return (
                   <div className="flex items-center justify-center gap-1">
                     <Link href={`/bmn/${row.id}`}>

@@ -1,5 +1,5 @@
-/** @type {import('jest').Config} */
-const nextJest = require('next/jest')
+import type { Config } from 'jest'
+import nextJest from 'next/jest.js'
 
 const createJestConfig = nextJest({
   // Provide the path to your Next.js config file
@@ -7,7 +7,7 @@ const createJestConfig = nextJest({
 })
 
 // Modify this to your config
-const jestConfig = {
+const jestConfig: Config = {
   // Add custom config here
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testEnvironment: 'jest-environment-jsdom',
@@ -23,4 +23,4 @@ const jestConfig = {
   ],
 }
 
-module.exports = createJestConfig(jestConfig)
+export default createJestConfig(jestConfig)

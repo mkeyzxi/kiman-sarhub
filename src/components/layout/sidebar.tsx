@@ -1,13 +1,13 @@
 'use client'
 
-import {useEffect} from 'react'
+import {useEffect, useState} from 'react'
 import Link from 'next/link'
-import {usePathname} from 'next/navigation'
+import {usePathname, useRouter} from 'next/navigation'
 import {LogOut, X} from 'lucide-react'
 import {cn} from '@/lib/utils'
 import {navGroupsByRole, roleLabels, filterNavGroupsForNip, type NavGroup} from '@/config/navigation'
 import {useLocalStorageValue} from '@/lib/use-local-storage'
-import {clearSessionCache} from '@/lib/query-client'
+import {logoutSession} from '@/lib/auth'
 import {useBadges} from '@/components/shared/badge-provider'
 
 import Image from 'next/image'
@@ -16,6 +16,8 @@ import type {UserRole} from '@/lib/domain-helpers'
 // ─── Sidebar Content (shared antara desktop fixed sidebar & mobile drawer) ──
 function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void}) {
   const pathname = usePathname()
+  const router = useRouter()
+  const [loggingOut, setLoggingOut] = useState(false)
   // Badge dinamis dari data nyata (tiket "Menunggu" dll.) — dipasang
   // BadgeProvider di layout dashboard, nilai mengikuti database.
   const badges = useBadges()
@@ -130,20 +132,21 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
           </p>
         </div>
         {/* Logout */}
-        <Link
-          href="/login"
-          onClick={() => {
-            clearSessionCache()
-            localStorage.removeItem('userRole')
-            localStorage.removeItem('userNama')
-            localStorage.removeItem('userName')
-            localStorage.removeItem('userNip')
+        <button
+          type="button"
+          disabled={loggingOut}
+          onClick={async () => {
+            if (loggingOut) return
+            setLoggingOut(true)
+            onClose?.()
+            await logoutSession()
+            router.replace('/login')
           }}
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors"
+          className="flex w-full items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-60"
         >
           <LogOut className="h-5 w-5 text-slate-400" />
-          <span>Keluar</span>
-        </Link>
+          <span>{loggingOut ? 'Keluar...' : 'Keluar'}</span>
+        </button>
       </div>
     </>
   )

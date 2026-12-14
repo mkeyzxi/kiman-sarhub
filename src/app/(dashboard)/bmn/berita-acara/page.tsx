@@ -15,6 +15,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
 import { formatTanggal } from "@/lib/domain-helpers";
 import { useAsets, useBeritaAcara, hapusBeritaAcara } from "@/components/shared/use-supabase-data";
+import { hapusOverlayBeritaAcara } from "@/components/shared/berita-acara-store";
 import { DataError } from "@/components/shared/data-state";
 import { BmnBeritaAcaraPageSkeleton } from "@/components/shared/skeletons/bmn-berita-acara";
 import type { BeritaAcaraMapped } from "@/components/shared/supabase-mock-mapper";
@@ -221,6 +222,7 @@ export default function DaftarBeritaAcaraPage() {
     try {
       const berhasil = await hapusBeritaAcara(hapusTarget.id);
       if (berhasil) {
+        hapusOverlayBeritaAcara(hapusTarget.id);
         setTokenScroll((t) => t + 1);
         void refetch();
         setHapusTarget(null);
@@ -430,6 +432,7 @@ export default function DaftarBeritaAcaraPage() {
                       <Button
                         variant="danger"
                         size="sm"
+                        aria-label={`Hapus ${ba.namaAset}`}
                         onClick={() => handleHapusBeritaAcara(ba)}
                       >
                         <Trash className="h-3.5 w-3.5" />

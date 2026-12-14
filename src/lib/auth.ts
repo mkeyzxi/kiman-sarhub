@@ -20,6 +20,7 @@
 
 import { getSupabaseBrowserClient } from "./supabase";
 import { clearSessionCache } from "./query-client";
+import { notifyLocalStorageChange } from "./use-local-storage";
 import type { UserRole } from "@/config/navigation";
 import { normalizeNip, nipToInternalEmail, isValidNip, INTERNAL_EMAIL_DOMAIN } from "./auth-identity";
 
@@ -97,16 +98,8 @@ export async function loginWithNip(
     });
 
     if (error) {
-      // Log aktivitas login gagal
-      try {
-        const { insertLog } = await import("@/components/shared/db-writes");
-        const nipClean = normalizeNip(nip);
-        // RLS memblokir INSERT log oleh user anonim, jadi kita gunakan service role atau abaikan
-        // Tapi karena ini di frontend, kita tetap coba. Jika gagal, tidak apa-apa.
-        await insertLog("FAILED_LOGIN", "auth", `Login gagal untuk NIP ${nipClean}`, nipClean);
-      } catch {
-        // ignore
-      }
+      // RLS memblokir INSERT activity_log oleh pengguna anonim (belum terautentikasi),
+      // sehingga log tidak dikirim dari klien saat login gagal agar tidak memicu error console.
       return { data: null, error: error.message };
     }
 
@@ -268,13 +261,8 @@ export async function loginWithEmail(email: string, password: string) {
  * @param targetNip NIP user yang akan di-login-sebagai
  */
 export async function loginAsUser(targetNip: string) {
-  // Cek apakah mode dev aktif
-  const isDevMode =
-    import.meta.env.DEV ||
-    (typeof window !== "undefined" &&
-      localStorage.getItem("supabase-dev-impersonation") === "true");
-
-  if (!isDevMode) {
+  // Hanya izinkan impersonasi di environment development lokal.
+  if (process.env.NODE_ENV !== "development") {
     return { data: null, error: "Mode dev tidak aktif" };
   }
 
@@ -357,6 +345,39 @@ export async function logoutFromImpersonation() {
     console.error("Logout error:", error);
   }
   return { error };
+}
+
+/**
+ * Logout penuh dari sesi aktif:
+ * 1. Cabut sesi & JWT cookie Supabase lewat `supabase.auth.signOut()`.
+ * 2. Bersihkan seluruh cache React Query + store in-memory lewat `clearSessionCache()`.
+ * 3. Hapus seluruh kunci sesi di `localStorage` dan beri tahu observer.
+ */
+export async function logoutSession(): Promise<{ error: Error | null }> {
+  let signOutError: Error | null = null;
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      signOutError = error;
+    }
+  } catch (err) {
+    signOutError = err instanceof Error ? err : new Error("Gagal signOut sesi");
+  } finally {
+    clearSessionCache();
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("userRole");
+      localStorage.removeItem("userNama");
+      localStorage.removeItem("userName");
+      localStorage.removeItem("userNip");
+      localStorage.removeItem("userEmail");
+      localStorage.removeItem("supabase-impersonated-as");
+      localStorage.removeItem("supabase-dev-impersonation");
+      localStorage.removeItem(REMEMBER_ME_KEY);
+      notifyLocalStorageChange();
+    }
+  }
+  return { error: signOutError };
 }
 
 // ============================================================

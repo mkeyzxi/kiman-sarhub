@@ -12,7 +12,7 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { invalidateTable, queryKeys, type TableName } from "@/lib/query-client";
+import { invalidateTables, queryKeys, type TableName } from "@/lib/query-client";
 import { useQueryScope } from "@/components/shared/query-provider";
 import type {
   AsetRow,
@@ -168,6 +168,7 @@ function useSupabaseTable<T, M>(
 /** Aset + seluruh riwayatnya (2 query digabung, di-cache bersama). */
 export function useAsets(): SupabaseQueryResult<AsetMapped> {
   const scope = useQueryScope();
+  const isAdminIT = scope.split(":")[0] === "ADMIN_IT";
 
   const query = useQuery<
     { asets: AsetRow[]; riwayat: RiwayatAsetRow[] },
@@ -176,8 +177,11 @@ export function useAsets(): SupabaseQueryResult<AsetMapped> {
     queryKey: queryKeys.asets(scope),
     queryFn: async () => {
       const supa = getSupabaseBrowserClient();
+      const asetsQuery = isAdminIT
+        ? supa.from("asets").select("*")
+        : supa.from("asets").select("*").neq("status", "Dihapus");
       const [{ data: aData, error: aErr }, { data: rData }] = await Promise.all([
-        supa.from("asets").select("*"),
+        asetsQuery,
         supa.from("riwayat_aset").select("*"),
       ]);
       if (aErr) {
@@ -190,11 +194,11 @@ export function useAsets(): SupabaseQueryResult<AsetMapped> {
     },
   });
 
-  const data = useMemo(
-    () =>
-      query.data ? mapAsets(query.data.asets, query.data.riwayat) : [],
-    [query.data]
-  );
+  const data = useMemo(() => {
+    if (!query.data) return [];
+    const mapped = mapAsets(query.data.asets, query.data.riwayat);
+    return isAdminIT ? mapped : mapped.filter((a) => a.status !== "Dihapus");
+  }, [query.data, isAdminIT]);
 
   const refetchFn = query.refetch;
   const refetch = useCallback(() => {
@@ -219,6 +223,7 @@ export interface UseAsetByIdResult {
 
 export function useAsetById(id: string | undefined): UseAsetByIdResult {
   const scope = useQueryScope();
+  const isAdminIT = scope.split(":")[0] === "ADMIN_IT";
 
   const query = useQuery<
     { row: AsetRow | null; riw: RiwayatAsetRow[] },
@@ -242,13 +247,11 @@ export function useAsetById(id: string | undefined): UseAsetByIdResult {
     },
   });
 
-  const data = useMemo(
-    () =>
-      query.data?.row !== null && query.data?.row !== undefined
-        ? (mapAsets([query.data.row], query.data.riw)[0] ?? null)
-        : null,
-    [query.data]
-  );
+  const data = useMemo(() => {
+    if (!query.data?.row) return null;
+    if (!isAdminIT && query.data.row.status === "Dihapus") return null;
+    return mapAsets([query.data.row], query.data.riw)[0] ?? null;
+  }, [query.data, isAdminIT]);
 
   const refetchFn = query.refetch;
   const refetch = useCallback(() => {
@@ -455,20 +458,72 @@ export function useAntreanVerifikasi(): SupabaseQueryResult<AntreanVerifikasiMap
   );
 }
 
-/** Hapus berita acara dari in-memory + Supabase (hanya ADMIN_IT & PENGELOLA_BMN). */
+/** Hapus berita acara lewat endpoint server terverifikasi + fallback RLS client (hanya ADMIN_IT & PENGELOLA_BMN). */
 export async function hapusBeritaAcara(id: string): Promise<boolean> {
+  const supa = getSupabaseBrowserClient();
+  let serverError: string | null = null;
+
+  // Utamakan endpoint server (service_role + verifikasi sesi & role) agar tidak
+  // tersandung policy DELETE yang belum terpasang di Supabase Live.
+  if (typeof fetch === "function") {
+    try {
+      let accessToken: string | undefined;
+      try {
+        const sessionRes = await supa.auth?.getSession?.();
+        accessToken = sessionRes?.data?.session?.access_token;
+      } catch {
+        // Abaikan bila mock/offline tidak punya auth.getSession
+      }
+
+      const res = await fetch(`/api/bmn/berita-acara/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+
+      if (res.ok) {
+        await invalidateTables(["berita_acara", "activity_log"]);
+        return true;
+      }
+
+      if (res.status === 403 || res.status === 400 || res.status === 404) {
+        throw new Error(body?.error || "Gagal menghapus berita acara.");
+      }
+
+      serverError = body?.error || `HTTP ${res.status}`;
+      // Untuk 401 / 5xx, lanjut coba jalur Supabase browser client di bawah.
+    } catch (e) {
+      if (e instanceof Error && e.message && !/fetch|network/i.test(e.message)) {
+        throw e;
+      }
+    }
+  }
+
   try {
-    const supa = getSupabaseBrowserClient();
-    const { error } = await supa.from("berita_acara").delete().eq("id", id);
+    const { data: deleted, error } = await supa
+      .from("berita_acara")
+      .delete()
+      .eq("id", id)
+      .select("id");
     if (error) {
       console.error("[use-supabase-data] DELETE berita_acara ditolak RLS:", error.message, error.details);
+      if (serverError) throw new Error(serverError);
       return false;
     }
-    await invalidateTable("berita_acara");
-  } catch {
-    // Offline / Supabase belum dikonfigurasi — tetap return true (in-memory tidak diubah di sini)
+    if (!deleted || deleted.length === 0) {
+      // RLS menolak DELETE atau baris tidak terhapus di DB
+      if (serverError) throw new Error(`${serverError} (dan jalur RLS browser mengembalikan 0 baris).`);
+      return false;
+    }
+    await invalidateTables(["berita_acara", "activity_log"]);
+    return true;
+  } catch (e) {
+    if (e instanceof Error && serverError && e.message.includes(serverError)) {
+      throw e;
+    }
+    if (serverError) throw new Error(serverError);
+    return false;
   }
-  return true;
 }
 
 const mapUsersList = (rows: UserRow[]) =>

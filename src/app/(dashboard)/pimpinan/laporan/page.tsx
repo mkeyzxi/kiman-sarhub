@@ -83,7 +83,11 @@ export default function LaporanPage() {
   const [tampilkanSemuaLogbook, setTampilkanSemuaLogbook] = useState(false);
   // Data master dari Supabase — tanpa fallback mock.
   const { data: logbookPerjalananList, loading, error, refetch } = useLogbooks();
-  const { data: asetList } = useAsets();
+  const { data: rawAsetList } = useAsets();
+  const asetList = useMemo(
+    () => rawAsetList.filter((a) => a.status !== "Dihapus"),
+    [rawAsetList]
+  );
   // Log aktivitas dari database.
   const { data: logAktivitasList } = useActivityLog();
   // Data personel: akun aktif dari tabel `users` Supabase — menggantikan

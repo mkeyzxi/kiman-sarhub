@@ -54,6 +54,13 @@ export async function insertLog(
   nip?: string
 ): Promise<void> {
   const supa = getSupabaseBrowserClient();
+  // Policy RLS `log_insert` hanya mengizinkan role `authenticated`; lewati bila belum ada sesi.
+  if (typeof supa.auth?.getSession === "function") {
+    const sessionRes = await supa.auth.getSession().catch(() => null);
+    if (!sessionRes?.data?.session) {
+      return;
+    }
+  }
   const user_id = nip || currentActorNip() || null;
   const { error } = await supa.from("activity_log").insert({
     id: crypto.randomUUID(),
@@ -64,7 +71,7 @@ export async function insertLog(
     tanggal: new Date().toISOString(),
   } as never);
   if (error) {
-    console.error("Gagal mencatat log:", error);
+    console.warn("Gagal mencatat log:", error.message || error.code || JSON.stringify(error));
   }
 }
 

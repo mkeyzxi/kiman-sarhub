@@ -106,6 +106,7 @@ function createMockSupabase(options?: {
         select: jest.Mock;
         order: jest.Mock;
         eq: jest.Mock;
+        neq: jest.Mock;
         maybeSingle: jest.Mock;
         insert: jest.Mock;
         then: (
@@ -116,6 +117,7 @@ function createMockSupabase(options?: {
         select: jest.fn(() => chain),
         order: jest.fn(() => Promise.resolve(resolved)),
         eq: jest.fn(() => chain),
+        neq: jest.fn(() => chain),
         maybeSingle: jest.fn(() => Promise.resolve({ data: null, error: null })),
         insert: jest.fn(() => Promise.resolve({ error: null })),
         then: (

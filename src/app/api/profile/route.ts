@@ -26,6 +26,13 @@ export async function GET() {
       );
     }
 
+    if (data.aktif === false) {
+      return NextResponse.json(
+        { error: "Akun Anda nonaktif. Silahkan menghubungi admin." },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.json({ data });
   } catch (err) {
     const error = err instanceof Error ? err : new Error("Internal server error");
@@ -59,6 +66,19 @@ export async function PUT(request: Request) {
     }
 
     const supabaseAdmin = createSupabaseAdminClient();
+    const { data: currentProfile } = await supabaseAdmin
+      .from("users")
+      .select("aktif")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!currentProfile || currentProfile.aktif === false) {
+      return NextResponse.json(
+        { error: "Akun Anda nonaktif. Silahkan menghubungi admin." },
+        { status: 403 }
+      );
+    }
+
     const { data, error } = await supabaseAdmin
       .from("users")
       .update(updatePayload)

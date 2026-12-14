@@ -325,7 +325,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
-import { FileText, Send, CheckCircle2, XCircle, Search } from "lucide-react";
+import { FileText, Send, CheckCircle2, XCircle, Search, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -333,9 +333,12 @@ import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
+import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 import { formatTanggal } from "@/lib/domain-helpers";
 import { cn } from "@/lib/utils";
-import { useAsets, useBeritaAcara } from "@/components/shared/use-supabase-data";
+import { useAsets, useBeritaAcara, hapusBeritaAcara } from "@/components/shared/use-supabase-data";
+import { hapusOverlayBeritaAcara } from "@/components/shared/berita-acara-store";
+import { useLocalStorageValue } from "@/lib/use-local-storage";
 import { DataError, DataEmpty } from "@/components/shared/data-state";
 import { PimpinanBeritaAcaraPageSkeleton } from "@/components/shared/skeletons/pimpinan-berita-acara";
 import type { BeritaAcaraMapped } from "@/components/shared/supabase-mock-mapper";
@@ -425,6 +428,12 @@ export default function BeritaAcaraPimpinanPage() {
   /** Urutkan berdasarkan tanggal atau nomor */
   const [sortBy, setSortBy] = useState("tanggal");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [hapusTarget, setHapusTarget] = useState<BeritaAcaraMapped | null>(null);
+  const [sedangHapus, setSedangHapus] = useState(false);
+  const [gagalHapus, setGagalHapus] = useState<string | null>(null);
+
+  const userRole = useLocalStorageValue("userRole") as string | null;
+  const boleHapus = userRole === "ADMIN_IT" || userRole === "PENGELOLA_BMN";
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
@@ -512,6 +521,33 @@ export default function BeritaAcaraPimpinanPage() {
     const el = document.getElementById("berita-acara-table-target");
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [tokenScroll]);
+
+  const handleHapusBeritaAcara = (ba: BeritaAcaraMapped) => {
+    setGagalHapus(null);
+    setHapusTarget(ba);
+  };
+
+  const eksekusiHapusBeritaAcara = async () => {
+    if (!hapusTarget) return;
+    setSedangHapus(true);
+    setGagalHapus(null);
+    try {
+      const berhasil = await hapusBeritaAcara(hapusTarget.id);
+      if (berhasil) {
+        hapusOverlayBeritaAcara(hapusTarget.id);
+        void refetch();
+        setHapusTarget(null);
+      } else {
+        setGagalHapus("Penghapusan ditolak database (RLS).");
+      }
+    } catch (e) {
+      setGagalHapus(
+        e instanceof Error ? e.message : "Gagal menghapus berita acara."
+      );
+    } finally {
+      setSedangHapus(false);
+    }
+  };
 
   if (loading) {
     return <PimpinanBeritaAcaraPageSkeleton />;
@@ -730,11 +766,23 @@ export default function BeritaAcaraPimpinanPage() {
                   key: "aksi",
                   header: "Aksi",
                   render: (ba) => (
-                    <Link href={`/pimpinan/berita-acara/${ba.id}`}>
-                      <Button variant="outline" size="sm">
-                        Lihat Detail
-                      </Button>
-                    </Link>
+                    <div className="flex items-center justify-end gap-2">
+                      <Link href={`/pimpinan/berita-acara/${ba.id}`}>
+                        <Button variant="outline" size="sm">
+                          Lihat Detail
+                        </Button>
+                      </Link>
+                      {boleHapus && (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          aria-label={`Hapus ${ba.namaAset}`}
+                          onClick={() => handleHapusBeritaAcara(ba)}
+                        >
+                          <Trash className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   ),
                   cellClassName: "text-right",
                   hideOnCard: true,
@@ -753,6 +801,20 @@ export default function BeritaAcaraPimpinanPage() {
           </>
         )}
       </div>
+
+      {/* Modal konfirmasi hapus berita acara */}
+      {hapusTarget && (
+        <ConfirmDeleteModal
+          title="Hapus Berita Acara"
+          message="Tindakan ini tidak dapat dibatalkan. Berita acara terkait akan dihapus dari database."
+          targetLabel={`${hapusTarget.namaAset} — ${hapusTarget.id}`}
+          isLoading={sedangHapus}
+          errorMessage={gagalHapus}
+          onDismissError={() => setGagalHapus(null)}
+          onConfirm={() => eksekusiHapusBeritaAcara()}
+          onCancel={() => setHapusTarget(null)}
+        />
+      )}
     </div>
   );
 }

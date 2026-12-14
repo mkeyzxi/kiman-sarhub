@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
+import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
 import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
@@ -716,68 +717,20 @@ export default function LogbookPerjalananPage() {
 
       {/* ── Modal konfirmasi hapus (management Admin IT) ─────────────────── */}
       {hapusTarget && (
-        <div className="sm:fixed inset-0 sm:z-50 sm:flex sm:items-center sm:justify-center bg-black/50 sm:p-4">
-          <Card className="sm:w-full sm:max-w-md sm:p-6">
-            <div className="mb-3 sm:flex sm:items-center gap-3">
-              <div className="sm:flex sm:size-9 items-center justify-center rounded-sm sm:bg-red-100">
-                <Trash2 className="sm:h-4 sm:w-4 sm:text-red-600" />
-              </div>
-              <div>
-                <h3 className="sm-font-semibold text-slate-800">
-                  Hapus Logbook Perjalanan
-                </h3>
-                <p className="sm-text-sm sm:text-slate-500">
-                  Tindakan ini tidak dapat dibatalkan
-                </p>
-              </div>
-            </div>
-            <div className="mb-5 sm:rounded-sm sm:border sm:border-slate-200 sm:bg-slate-50 sm:p-3 text-sm">
-              <div className="sm:flex sm-items-center sm-justify-between">
-                <span className="sm:text-slate-500">Rute</span>
-                <span className="sm.font-medium text-slate-800">
-                  {hapusTarget.rute}
-                </span>
-              </div>
-              <div className="sm:flex sm-items-center sm-justify-between">
-                <span className="sm:text-slate-500">Unit</span>
-                <span className="sm.font-medium text-slate-800">
-                  {hapusTarget.jenisUnit}
-                </span>
-              </div>
-              <div className="sm:flex sm-items-center sm-justify-between">
-                <span className="sm:text-slate-500">Pengguna</span>
-                <span className="sm.font-medium text-slate-800">
-                  {hapusTarget.nahkoda}
-                </span>
-              </div>
-              <div className="sm:flex sm-items-center sm-justify-between">
-                <span className="sm:text-slate-500">Status</span>
-                <StatusBadge status={hapusTarget.status} />
-              </div>
-            </div>
-            <p className="sm:text-sm sm:text-slate-600">
-              Catatan perjalanan ini akan dihapus dari database. Gunakan bila
-              data tercatat keliru (salah input / duplikat).
-            </p>
-            <div className="sm:flex sm-justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setHapusTarget(null)}
-                disabled={sedangMenghapus}
-              >
-                Batal
-              </Button>
-              <Button
-                variant="danger"
-                onClick={eksekusiHapus}
-                disabled={sedangMenghapus}
-              >
-                <Trash2 className="sm:h-3.5 sm:w-3.5" />
-                {sedangMenghapus ? "Menghapus..." : "Hapus Logbook"}
-              </Button>
-            </div>
-          </Card>
-        </div>
+        <ConfirmDeleteModal
+          title="Hapus Logbook Perjalanan"
+          message={`Catatan perjalanan "${hapusTarget.rute}" (${hapusTarget.jenisUnit} — ${hapusTarget.nahkoda}) akan dihapus permanen dari database.`}
+          targetLabel={`${hapusTarget.tanggal} · ${hapusTarget.status}`}
+          confirmLabel="Hapus Logbook"
+          isLoading={sedangMenghapus}
+          errorMessage={pesanGagalHapus}
+          onDismissError={() => setPesanGagalHapus(null)}
+          onConfirm={() => eksekusiHapus()}
+          onCancel={() => {
+            setPesanGagalHapus(null);
+            setHapusTarget(null);
+          }}
+        />
       )}
     </div>
   );

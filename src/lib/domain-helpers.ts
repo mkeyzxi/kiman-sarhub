@@ -31,22 +31,23 @@ export type KategoriAset =
   | 'Medis'
   | 'Dokumentasi'
 
-/** Status operasional aset — 5 nilai kanonik. */
+/** Status operasional aset — 5 nilai aktif + 1 status soft-delete (`Dihapus`). */
 export type StatusAset =
   | 'Standby'
   | 'Rusak Berat'
   | 'Rusak Ringan'
   | 'Maintenance'
   | 'Sedang digunakan'
+  | 'Dihapus'
 
-/** Daftar status aset, diurutkan dari kondisi terbaik ke terburuk. */
+/** Daftar status aset aktif (tidak termasuk soft-delete `Dihapus`). */
 export const STATUS_ASET = [
   'Standby',
   'Sedang digunakan',
   'Maintenance',
   'Rusak Ringan',
   'Rusak Berat',
-] as const satisfies readonly StatusAset[]
+] as const satisfies readonly Exclude<StatusAset, 'Dihapus'>[]
 
 /** Variant badge untuk setiap status aset. */
 export type StatusAsetBadgeVariant = 'success' | 'default' | 'warning' | 'danger' | 'outline'
@@ -61,6 +62,7 @@ export const STATUS_ASET_VARIANT: Record<StatusAset, StatusAsetBadgeVariant> = {
   Maintenance: 'outline',
   'Rusak Ringan': 'warning',
   'Rusak Berat': 'danger',
+  Dihapus: 'danger',
 }
 
 /** Status aset yang dianggap benar-benar siap operasional (tersedia & layak pakai). */
@@ -974,6 +976,7 @@ export function hitungStatusAsetLive(
   const hasil: Record<string, StatusAset> = {}
   for (const aset of asets) {
     if (
+      aset.status !== 'Dihapus' &&
       aset.status !== 'Rusak Berat' &&
       aset.status !== 'Rusak Ringan' &&
       sedangDipakaiIds.has(aset.id)
