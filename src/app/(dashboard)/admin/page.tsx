@@ -231,7 +231,7 @@ export default function AdminPage() {
           <CardContent>
             <div className="space-y-3">
               {loadingLogs ? (
-                <p className="text-sm text-slate-400 italic">Memuat log aktivitas...</p>
+                <p className="text-sm text-slate-600 italic">Memuat log aktivitas...</p>
               ) : (
                 logs && logs.length > 0 ? (
                   <div className="space-y-3">
@@ -256,12 +256,12 @@ export default function AdminPage() {
                               {log.detail}
                             </p>
                             <div className="mt-1 flex items-center justify-between gap-2">
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-slate-600">
                                 {formatTanggal(log.tanggal)} • {findUsername(log.userId)}
                               </p>
                               <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
                                 {labelKategori(kategori)}
-                                <ArrowRight className="h-3 w-3" />
+                                <ArrowRight className="h-3 w-3" aria-hidden="true" />
                               </span>
                             </div>
                           </div>
@@ -270,7 +270,7 @@ export default function AdminPage() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400 italic">
+                  <p className="text-sm text-slate-600 italic">
                     Belum ada aktivitas tercatat.
                   </p>
                 )

@@ -65,6 +65,7 @@ export default async function OpenGraphImage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={logo}
+              alt="Logo Basarnas SIAP SAR"
               width={94}
               height={94}
               style={{ objectFit: "contain" }}

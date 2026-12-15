@@ -379,6 +379,8 @@ export default function DetailTiketPage() {
                         key={idx}
                         src={foto}
                         alt={`Bukti ${idx + 1}`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-24 w-full rounded-lg border border-slate-200 object-cover"
                       />
                     ) : null

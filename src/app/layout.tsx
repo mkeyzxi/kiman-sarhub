@@ -7,6 +7,7 @@ import { PwaRegister } from "@/components/shared/pwa-register";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 /** URL publik situs — dipakai untuk membangun URL absolut Open Graph. */

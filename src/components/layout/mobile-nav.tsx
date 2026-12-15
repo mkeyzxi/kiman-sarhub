@@ -66,6 +66,7 @@ export function MobileNav({ role }: { role?: UserRole }) {
 
   return (
     <nav
+      aria-label="Navigasi seluler"
       className={cn(
         "md:hidden hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg rounded-tr-2xl rounded-tl-2xl safe-area-bottom print:hidden",
         "transition-transform duration-300 ease-out motion-reduce:transition-none",
@@ -82,15 +83,16 @@ export function MobileNav({ role }: { role?: UserRole }) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex h-full w-full flex-col items-center justify-center gap-0.5 transition-colors",
-                isActive ? "text-primary" : "text-slate-400"
+                "relative flex h-full w-full flex-col items-center justify-center gap-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+                isActive ? "text-primary" : "text-slate-600 hover:text-slate-900"
               )}
             >
               {isActive && (
-                <span className="absolute left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full " />
+                <span aria-hidden="true" className="absolute left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-primary" />
               )}
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" aria-hidden="true" />
               <span className="text-[10px] font-medium leading-tight">
                 {item.label}
               </span>

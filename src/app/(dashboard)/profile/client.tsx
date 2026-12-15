@@ -82,7 +82,7 @@ function StatCard({
         <div className="min-w-0">
           <p className="truncate text-base font-bold text-slate-800">{value}</p>
           <p className="text-sm text-slate-600">{label}</p>
-          <p className="truncate text-xs text-slate-400">{subText}</p>
+          <p className="truncate text-xs text-slate-600">{subText}</p>
         </div>
       </div>
     </Card>
@@ -519,11 +519,12 @@ export function ProfileClient({ initialProfile }: ProfileClientProps) {
                 <Input
                   id="profile-email"
                   type="email"
+                  aria-describedby="profile-email-help"
                   value={formData.email}
                   onChange={(e) => handleProfileChange("email", e.target.value)}
                   disabled={savingProfile}
                 />
-                <p className="text-xs text-slate-400">
+                <p id="profile-email-help" className="text-xs text-slate-600">
                   Digunakan untuk kontak/notifikasi, bukan untuk login.
                 </p>
               </div>
@@ -834,7 +835,7 @@ export function ProfileClient({ initialProfile }: ProfileClientProps) {
                       {item.detail}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs text-slate-400">
+                  <span className="shrink-0 text-xs text-slate-600">
                     {formatTanggal(item.tanggal)}
                   </span>
                 </div>

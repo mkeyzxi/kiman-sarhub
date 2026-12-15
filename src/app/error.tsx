@@ -29,8 +29,14 @@ export default function AppError({
   }
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+    <main
+      role="alert"
+      className="flex min-h-[70vh] flex-col items-center justify-center px-4 text-center"
+    >
+      <div
+        aria-hidden="true"
+        className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-700"
+      >
         <AlertTriangle className="h-7 w-7" />
       </div>
       <h1 className="text-xl font-bold text-slate-800">Terjadi Kesalahan Sistem</h1>
@@ -39,20 +45,20 @@ export default function AppError({
         halaman utama.
       </p>
       {error.digest && (
-        <p className="mt-2 font-mono text-xs text-slate-400">Kode Referensi: {error.digest}</p>
+        <p className="mt-2 font-mono text-xs text-slate-600">Kode Referensi: {error.digest}</p>
       )}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button onClick={handleRetry} className="gap-2">
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Coba Lagi
         </Button>
         <Link href="/">
           <Button variant="outline" className="gap-2">
-            <Home className="h-4 w-4" />
+            <Home className="h-4 w-4" aria-hidden="true" />
             Kembali ke Beranda
           </Button>
         </Link>
       </div>
-    </div>
+    </main>
   )
 }

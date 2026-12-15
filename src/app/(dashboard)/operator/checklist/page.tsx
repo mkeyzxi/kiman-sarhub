@@ -738,8 +738,9 @@ export default function ChecklistPerawatanPage() {
       <div className="sm:px-2 pt-2 pb-3 border-t sm:border-t-sm sm:border-slate-200">
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
             <Input
+              aria-label="Cari checklist berdasarkan nama unit atau pemeriksa"
               placeholder="Cari unit atau pemeriksa..."
               className="pl-7"
               value={searchQuery}
@@ -747,6 +748,7 @@ export default function ChecklistPerawatanPage() {
             />
           </div>
           <Select
+            aria-label="Filter jenis armada checklist"
             className="sm:w-40"
             value={jenisFilter}
             onChange={(e) => setJenisFilter(e.target.value)}
@@ -758,6 +760,7 @@ export default function ChecklistPerawatanPage() {
             <option value="Motor">Motor</option>
           </Select>
           <Select
+            aria-label="Filter status kelengkapan checklist"
             className="sm:w-40"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}

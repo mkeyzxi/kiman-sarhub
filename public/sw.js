@@ -4,7 +4,7 @@
 // - TIDAK pernah meng-cache request /api/* atau Supabase agar data operasional
 //   kantor tidak tersimpan stale di Cache Storage browser.
 
-const CACHE_NAME = 'siap-sar-shell-v1'
+const CACHE_NAME = 'siap-sar-shell-v2'
 const PRECACHE_URLS = [
   '/offline',
   '/manifest.webmanifest',
@@ -13,6 +13,8 @@ const PRECACHE_URLS = [
   '/icon-512-maskable.png',
   '/logo-transparant.png',
 ]
+const IS_LOCAL_DEV =
+  self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -63,9 +65,12 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Aset statis Next.js & ikon publik: Cache-first dengan fallback network
+  // Aset statis Next.js & ikon publik:
+  // Di localhost (next dev) jangan pernah Cache-First chunk JS karena nama chunk dev
+  // bisa sama antar edit dan memicu React hydration mismatch.
+  const isPrecachedAsset = PRECACHE_URLS.includes(url.pathname)
   const isStaticAsset =
-    url.pathname.startsWith('/_next/static/') || PRECACHE_URLS.includes(url.pathname)
+    isPrecachedAsset || (!IS_LOCAL_DEV && url.pathname.startsWith('/_next/static/'))
 
   if (isStaticAsset) {
     event.respondWith(

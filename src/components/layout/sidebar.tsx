@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useEffect, useMemo, useState} from 'react'
 import Link from 'next/link'
 import {usePathname, useRouter} from 'next/navigation'
 import {LogOut, X} from 'lucide-react'
@@ -22,10 +22,14 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
   // BadgeProvider di layout dashboard, nilai mengikuti database.
   const badges = useBadges()
   const nip = useLocalStorageValue('userNip')
-  const groups = filterNavGroupsForNip(
-    navGroupsByRole[role] || navGroupsByRole.OPERATOR_LAPANGAN,
-    nip,
-    role
+  const groups = useMemo(
+    () =>
+      filterNavGroupsForNip(
+        navGroupsByRole[role] || navGroupsByRole.OPERATOR_LAPANGAN,
+        nip,
+        role
+      ),
+    [role, nip]
   )
   const storedName = useLocalStorageValue("userNama")
   const legacyName = useLocalStorageValue("userName")
@@ -38,29 +42,30 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
         <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg flex items-center justify-center">
           {/* <LifeBuoy className="h-6 w-6 text-white" /> */}
           {/* public\logo-transparant.png */}
-          <Image src="/logo-transparant.png" alt="Logo" width={40} height={40} />
+          <Image src="/logo-transparant.png" alt="Logo Siap SAR" width={40} height={40} />
         </div>
         <div className="min-w-0">
-          <h1 className="text-sm font-bold text-slate-800 truncate">Siap SAR</h1>
-          <p className="text-xs text-slate-500 truncate">Kantor SAR Mamuju</p>
+          <p className="text-sm font-bold text-slate-800 truncate">Siap SAR</p>
+          <p className="text-xs text-slate-600 truncate">Kantor SAR Mamuju</p>
         </div>
         {/* Close button — mobile only */}
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
-            className="ml-auto p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors md:hidden"
-            aria-label="Tutup menu"
+            className="ml-auto p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors md:hidden"
+            aria-label="Tutup menu navigasi"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-4 px-3">
+      <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto py-4 px-3">
         {groups.map((group: NavGroup) => (
           <div key={group.title} className="mb-5">
-            <p className="px-3 mb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <p className="px-3 mb-2 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
               {group.title}
             </p>
             <ul className="space-y-0.5">
@@ -89,20 +94,25 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
                     <Link
                       href={item.href}
                       onClick={onClose}
+                      aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                        'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                         isActive
                           ? 'bg-primary-light text-primary'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-800',
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900',
                       )}
                     >
-                      <span className={cn(isActive ? 'text-primary' : 'text-slate-400')}>
+                      <span
+                        aria-hidden="true"
+                        className={cn(isActive ? 'text-primary' : 'text-slate-500')}
+                      >
                         <Icon className="h-5 w-5" />
                       </span>
                       <span className="flex-1 truncate">{item.label}</span>
                       {typeof nilaiBadge === 'number' && nilaiBadge > 0 && (
                         <span
-                          className="min-w-5 h-5 rounded-full bg-primary text-white text-xs flex items-center justify-center px-1.5"
+                          className="min-w-5 h-5 rounded-full bg-primary text-white text-xs font-semibold flex items-center justify-center px-1.5"
+                          aria-label={`${nilaiBadge} ${item.label.toLowerCase()} menunggu tindakan`}
                           title={`${nilaiBadge} ${item.label.toLowerCase()} menunggu tindakan`}
                         >
                           {nilaiBadge}
@@ -121,13 +131,13 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
       <div className="p-3 border-t border-slate-200 shrink-0">
         {/* User info */}
         <div className="md:hidden mb-2 px-3 py-2 rounded-lg bg-slate-50">
-          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+          <p className="text-[10px] font-semibold text-slate-600 uppercase tracking-wider">
             Masuk sebagai
           </p>
-          <p className="text-xs font-semibold text-slate-700 truncate">
+          <p className="text-xs font-semibold text-slate-800 truncate">
             {userName || "User"}
           </p>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-600">
             {roleLabels[role] || role}
           </p>
         </div>
@@ -142,9 +152,9 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
             await logoutSession()
             router.replace('/login')
           }}
-          className="flex w-full items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-60"
+          className="flex w-full items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors disabled:opacity-60"
         >
-          <LogOut className="h-5 w-5 text-slate-400" />
+          <LogOut className="h-5 w-5 text-slate-500" aria-hidden="true" />
           <span>{loggingOut ? 'Keluar...' : 'Keluar'}</span>
         </button>
       </div>
@@ -170,17 +180,19 @@ export function Sidebar({
     (typeof localStorage !== 'undefined' ? (localStorage.getItem('userRole') as UserRole) : null) ||
     'OPERATOR_LAPANGAN'
 
-  // Lock body scroll saat drawer mobile terbuka
+  // Lock body scroll & tutup dengan Escape saat drawer mobile terbuka
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
+    if (!open) return
+    document.body.style.overflow = 'hidden'
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose?.()
     }
+    document.addEventListener('keydown', handleKey)
     return () => {
       document.body.style.overflow = ''
+      document.removeEventListener('keydown', handleKey)
     }
-  }, [open])
+  }, [open, onClose])
 
   return (
     <>
@@ -193,9 +205,18 @@ export function Sidebar({
       {open && (
         <>
           {/* Backdrop */}
-          <div className="fixed inset-0 bg-slate-900/50 z-40 md:hidden print:hidden" onClick={onClose} />
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 bg-slate-900/50 z-40 md:hidden print:hidden"
+            onClick={onClose}
+          />
           {/* Drawer */}
-          <aside className="fixed inset-y-0 left-0 w-72 bg-white z-50 flex flex-col shadow-xl md:hidden animate-slide-in print:hidden">
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu navigasi"
+            className="fixed inset-y-0 left-0 w-72 bg-white z-50 flex flex-col shadow-xl md:hidden animate-slide-in print:hidden"
+          >
             <SidebarContent role={effectiveRole} onClose={onClose} />
           </aside>
         </>

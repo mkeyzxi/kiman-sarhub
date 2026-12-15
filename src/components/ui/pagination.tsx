@@ -79,7 +79,10 @@ export function Pagination({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", className)}>
+    <nav
+      aria-label="Navigasi halaman"
+      className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", className)}
+    >
       {/* Info: Menampilkan X-Y dari Z item */}
       <div className="text-sm text-slate-600">
         Menampilkan <span className="font-medium">{startItem}</span> - <span className="font-medium">{endItem}</span> dari{" "}
@@ -91,6 +94,7 @@ export function Pagination({
         <div className="flex items-center gap-2">
           <span className="text-sm text-slate-600 whitespace-nowrap">Item per halaman:</span>
           <Select
+            aria-label="Jumlah item per halaman"
             value={pageSize.toString()}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             className="w-20"
@@ -113,7 +117,7 @@ export function Pagination({
             disabled={!hasPrevious}
             aria-label="Halaman pertama"
           >
-            <ChevronsLeft className="h-4 w-4" />
+            <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
 
           {/* Previous page */}
@@ -124,7 +128,7 @@ export function Pagination({
             disabled={!hasPrevious}
             aria-label="Halaman sebelumnya"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
 
           {/* Page numbers */}
@@ -132,7 +136,7 @@ export function Pagination({
             {getPageNumbers().map((page, idx) => {
               if (page === "...") {
                 return (
-                  <span key={`ellipsis-${idx}`} className="px-2 text-slate-400">
+                  <span key={`ellipsis-${idx}`} aria-hidden="true" className="px-2 text-slate-600">
                     ...
                   </span>
                 );
@@ -147,6 +151,8 @@ export function Pagination({
                   variant={isActive ? "primary" : "outline"}
                   size="icon-sm"
                   onClick={() => onPageChange(pageNum)}
+                  aria-label={`Halaman ${pageNum}`}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "min-w-[2rem]",
                     isActive && "pointer-events-none"
@@ -173,7 +179,7 @@ export function Pagination({
             disabled={!hasNext}
             aria-label="Halaman berikutnya"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
 
           {/* Last page */}
@@ -184,10 +190,10 @@ export function Pagination({
             disabled={!hasNext}
             aria-label="Halaman terakhir"
           >
-            <ChevronsRight className="h-4 w-4" />
+            <ChevronsRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
-    </div>
+    </nav>
   );
 }

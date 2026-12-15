@@ -142,8 +142,22 @@ export function ResponsiveTable<T>({
             {data.map((row) => (
               <TableRow
                 key={getKey(row)}
-                className={cn(onRowClick && "cursor-pointer")}
+                className={cn(
+                  onRowClick &&
+                    "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                )}
+                tabIndex={onRowClick ? 0 : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
               >
                 {fields.map((field) => (
                   <TableCell
@@ -192,7 +206,7 @@ export function ResponsiveTable<T>({
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
                   {previewFields.map((field) => (
                     <div key={field.key} className="min-w-0">
-                      <dt className="truncate text-[11px] uppercase tracking-wide text-slate-400">
+                      <dt className="truncate text-[11px] uppercase tracking-wide text-slate-600">
                         {field.header}
                       </dt>
                       <dd className="truncate text-sm font-medium text-slate-700">

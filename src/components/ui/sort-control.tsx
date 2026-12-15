@@ -125,11 +125,12 @@ export function SortControl({
             : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
         )}
       >
-        <ArrowUpDown className="h-4 w-4 text-slate-400" />
+        <ArrowUpDown className="h-4 w-4 text-slate-500" aria-hidden="true" />
         <span className="max-w-[8rem] truncate">{aktifLabel}</span>
         <ChevronDown
+          aria-hidden="true"
           className={cn(
-            "h-4 w-4 text-slate-400 transition-transform",
+            "h-4 w-4 text-slate-500 transition-transform",
             open && "rotate-180"
           )}
         />
@@ -144,7 +145,7 @@ export function SortControl({
             "right-0"
           )}
         >
-          <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
             Urutkan berdasarkan
           </p>
           <div className="flex flex-col">
@@ -180,7 +181,7 @@ export function SortControl({
           </div>
 
           <div className="mt-1.5 border-t border-slate-100 pt-1.5">
-            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
               Arah
             </p>
             <div className="flex gap-1.5 px-3 pb-1.5">

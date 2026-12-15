@@ -61,10 +61,17 @@ export default function DashboardLayout({
   // Tampilkan loading saat role belum dimuat
   if (!role) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
+      <div
+        role="status"
+        aria-live="polite"
+        className="h-screen flex items-center justify-center bg-slate-50"
+      >
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500">Memuat...</p>
+          <div
+            aria-hidden="true"
+            className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"
+          />
+          <p className="text-sm text-slate-600">Memuat dashboard...</p>
         </div>
       </div>
     );
@@ -73,6 +80,9 @@ export default function DashboardLayout({
   return (
     <QueryProvider role={role} nip={nip}>
       <BadgeProvider>
+        <a href="#main-content" className="skip-link">
+          Lewati ke konten utama
+        </a>
         <div className="flex h-screen overflow-x-clip app-shell">
           {/* Guard: pastikan akun masih aktif (jika dinonaktifkan, logout otomatis) */}
           <AccountStatusGuard />
@@ -99,7 +109,11 @@ export default function DashboardLayout({
             {/* Konten halaman — hanya area ini yang scroll.
                 `min-w-0` + `overflow-x-clip` menjaga agar tidak ada
                 elemen yang membuat halaman bisa digeser ke samping. */}
-            <main className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main focus:outline-none"
+            >
               {children}
             </main>
           </div>

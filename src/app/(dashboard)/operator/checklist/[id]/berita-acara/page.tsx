@@ -807,10 +807,12 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
                         <img
                           src={previewUrl}
                           alt={`Bukti ${idx + 1}`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
+                        <div className="flex h-full w-full items-center justify-center text-xs text-slate-600">
                           Memuat…
                         </div>
                       )}
@@ -830,7 +832,7 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
                   onClick={() => fileInputRef.current?.click()}
                   className="flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100"
                 >
-                  <ImagePlus className="h-5 w-5" />
+                  <ImagePlus className="h-5 w-5" aria-hidden="true" />
                   <span className="text-xs">Tambah Foto</span>
                 </button>
                 <input
@@ -838,11 +840,12 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
                   type="file"
                   accept="image/*"
                   multiple
+                  aria-label="Unggah foto bukti kerusakan"
                   onChange={handleFotoUpload}
                   className="hidden"
                 />
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600">
                 Bisa upload berapa pun foto sebagai bukti.
               </p>
             </div>

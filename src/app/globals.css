@@ -4,10 +4,10 @@
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 
-  /* Primary - Orange */
-  --color-primary: #ef6905;
-  --color-primary-hover: #d45d04;
-  --color-primary-light: #fdf0e6;
+  /* Primary - Orange (WCAG AA >= 4.5:1 di atas putih, slate-50, & primary-light) */
+  --color-primary: #c2410c;
+  --color-primary-hover: #9a3412;
+  --color-primary-light: #fff3eb;
 
   /* Slate palette sudah tersedia di Tailwind */
 }
@@ -59,4 +59,47 @@ body {
 /* Safe area for devices with notch / home indicator */
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Skip link untuk navigasi keyboard & pembaca layar (WCAG 2.4.1) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 1rem;
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
+}
+
+/* Indikator fokus keyboard global (WCAG 2.4.7) */
+a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Kurangi animasi untuk pengguna dengan preferensi reduced-motion (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

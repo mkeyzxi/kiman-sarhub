@@ -117,7 +117,7 @@ function SummaryCard({
         <div className="min-w-0">
           <p className="text-lg font-bold text-slate-800">{value}</p>
           <p className="text-sm text-slate-600">{label}</p>
-          <p className="truncate text-xs text-slate-400">{subText}</p>
+          <p className="truncate text-xs text-slate-600">{subText}</p>
         </div>
       </div>
     </Card>

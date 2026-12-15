@@ -37,7 +37,9 @@ export function DataLoading({
           )}
           role="status"
           aria-busy="true"
+          aria-label={label}
         >
+          <span className="sr-only">{label}</span>
           {children}
         </div>
       );
@@ -50,7 +52,9 @@ export function DataLoading({
         )}
         role="status"
         aria-busy="true"
+        aria-label={label}
       >
+        <span className="sr-only">{label}</span>
         <SkeletonCard className="col-span-1" />
         <SkeletonCard className="h-24 col-span-1" />
         <SkeletonCard className="h-20 col-span-1" />
@@ -67,8 +71,8 @@ export function DataLoading({
       role="status"
       aria-busy="true"
     >
-      <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
-      <p className="text-sm text-slate-500">{label}</p>
+      <Loader2 className="h-6 w-6 animate-spin text-blue-600" aria-hidden="true" />
+      <p className="text-sm text-slate-600">{label}</p>
     </div>
   );
 }
@@ -92,16 +96,16 @@ export function DataError({
       )}
       role="alert"
     >
-      <AlertTriangle className="h-8 w-8 text-red-400" />
+      <AlertTriangle className="h-8 w-8 text-red-600" aria-hidden="true" />
       <div>
         <p className="text-sm font-semibold text-red-800">{label}</p>
-        {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+        {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-700"
+          className="rounded-md bg-red-700 px-4 py-2 text-xs font-medium text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
         >
           Coba lagi
         </button>

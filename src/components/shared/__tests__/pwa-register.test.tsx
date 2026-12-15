@@ -37,11 +37,38 @@ describe('PWA Support (Manifest + Service Worker)', () => {
     })
   })
 
-  it('public/sw.js tersedia dan tidak meng-cache endpoint /api/ sensitif', () => {
+  it('PwaRegister membersihkan Service Worker pada mode development agar tidak terjadi hydration mismatch', async () => {
+    const env = process.env as Record<string, string | undefined>
+    const prevEnv = env.NODE_ENV
+    env.NODE_ENV = 'development'
+
+    const unregisterMock = jest.fn().mockResolvedValue(true)
+    const registerMock = jest.fn()
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        register: registerMock,
+        getRegistrations: jest.fn().mockResolvedValue([{unregister: unregisterMock}]),
+      },
+    })
+
+    try {
+      render(<PwaRegister />)
+      await waitFor(() => {
+        expect(unregisterMock).toHaveBeenCalledTimes(1)
+      })
+      expect(registerMock).not.toHaveBeenCalled()
+    } finally {
+      env.NODE_ENV = prevEnv
+    }
+  })
+
+  it('public/sw.js tersedia, mengecualikan endpoint /api/, dan tidak meng-cache chunk dev localhost', () => {
     const swPath = path.join(process.cwd(), 'public', 'sw.js')
     expect(fs.existsSync(swPath)).toBe(true)
     const swSource = fs.readFileSync(swPath, 'utf8')
     expect(swSource).toContain('/offline')
     expect(swSource).toContain('/api/')
+    expect(swSource).toContain('IS_LOCAL_DEV')
   })
 })

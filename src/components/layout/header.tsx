@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Bell, CheckCheck, Menu, QrCode, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,8 +14,15 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/components/shared/db-writes";
-import { QrScannerModal } from "@/components/shared/qr-scanner-modal";
 import { cn } from "@/lib/utils";
+
+const QrScannerModal = dynamic(
+  () =>
+    import("@/components/shared/qr-scanner-modal").then(
+      (mod) => mod.QrScannerModal
+    ),
+  { ssr: false }
+);
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -32,7 +40,10 @@ function getInitials(name: string): string {
 
 export function Header({ onMenuClick, role }: HeaderProps) {
   const { data: notifications } = useNotifications();
-  const unreadCount = notifications.filter((n) => !n.dibaca).length;
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.dibaca).length,
+    [notifications]
+  );
   const displayRole = role ? roleLabels[role] : null;
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -45,7 +56,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
   const userName = storedName || legacyName;
 
   const displayName = userName || "User";
-  const displayInitials = getInitials(displayName);
+  const displayInitials = useMemo(() => getInitials(displayName), [displayName]);
 
   const bolehScanQr =
     role === "OPERATOR_LAPANGAN" ||
@@ -106,19 +117,23 @@ export function Header({ onMenuClick, role }: HeaderProps) {
             size="icon"
             className="md:hidden"
             onClick={onMenuClick}
-            aria-label="Buka menu"
+            aria-label="Buka menu navigasi"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </Button>
 
           {/* Search — visible on sm+ */}
           <div className="hidden sm:flex items-center">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500"
+                aria-hidden="true"
+              />
               <input
-                type="text"
+                type="search"
+                aria-label="Cari aset atau tiket"
                 placeholder="Cari aset, tiket..."
-                className="w-64 h-9 pl-9 pr-4 rounded-full bg-slate-100 text-sm text-slate-600 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white border border-transparent focus:border-primary/30 transition-all"
+                className="w-64 h-9 pl-9 pr-4 rounded-full bg-slate-100 text-sm text-slate-700 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-white border border-transparent focus:border-primary/40 transition-all"
               />
             </div>
           </div>
@@ -134,7 +149,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
               onClick={() => setQrOpen(true)}
               aria-label="Scan QR Aset"
             >
-              <QrCode className="h-4 w-4 text-primary" />
+              <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
               <span className="hidden sm:inline">Scan QR</span>
             </Button>
           )}
@@ -146,12 +161,21 @@ export function Header({ onMenuClick, role }: HeaderProps) {
               size="icon"
               className="relative"
               onClick={() => setNotifOpen((prev) => !prev)}
-              aria-label="Notifikasi"
+              aria-label={
+                unreadCount > 0
+                  ? `Notifikasi (${unreadCount} belum dibaca)`
+                  : "Notifikasi"
+              }
+              aria-haspopup="true"
               aria-expanded={notifOpen}
+              aria-controls="header-notifications-panel"
             >
-              <Bell className="h-5 w-5 text-slate-500" />
+              <Bell className="h-5 w-5 text-slate-600" aria-hidden="true" />
               {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white"
+                >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -159,6 +183,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
 
             {notifOpen && (
               <div
+                id="header-notifications-panel"
                 role="region"
                 aria-label="Daftar Notifikasi"
                 className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white shadow-lg z-50"
@@ -168,7 +193,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                     <p className="text-sm font-semibold text-slate-800">
                       Notifikasi
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-600">
                       {unreadCount > 0
                         ? `${unreadCount} belum dibaca`
                         : "Semua sudah dibaca"}
@@ -179,9 +204,9 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                       type="button"
                       onClick={handleMarkAll}
                       disabled={markingAll}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
                     >
-                      <CheckCheck className="h-3.5 w-3.5" />
+                      <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       Tandai semua
                     </button>
                   )}
@@ -189,7 +214,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
 
                 <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                   {notifications.length === 0 ? (
-                    <p className="px-4 py-6 text-center text-xs text-slate-400">
+                    <p className="px-4 py-6 text-center text-xs text-slate-500">
                       Belum ada notifikasi.
                     </p>
                   ) : (
@@ -199,7 +224,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                         type="button"
                         onClick={() => handleMarkOne(notif.id, notif.dibaca)}
                         className={cn(
-                          "w-full px-4 py-3 text-left transition-colors hover:bg-slate-50",
+                          "w-full px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                           !notif.dibaca && "bg-primary/5"
                         )}
                       >
@@ -219,7 +244,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                             {notif.pesan}
                           </p>
                         )}
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 text-[11px] text-slate-500">
                           {formatTanggal(notif.tanggal)}
                         </p>
                       </button>
@@ -253,11 +278,13 @@ export function Header({ onMenuClick, role }: HeaderProps) {
         </div>
       </header>
 
-      <QrScannerModal
-        open={qrOpen}
-        onOpenChange={setQrOpen}
-        role={role}
-      />
+      {bolehScanQr && qrOpen && (
+        <QrScannerModal
+          open={qrOpen}
+          onOpenChange={setQrOpen}
+          role={role}
+        />
+      )}
     </>
   );
 }
