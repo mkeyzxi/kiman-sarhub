@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import {getSupabaseBrowserClient} from '@/lib/supabase'
 import {
   STORAGE_BUCKET,
@@ -27,9 +29,12 @@ describe('Private Supabase Storage Upload & Signed URL Resolver', () => {
     resetSignedUrlCacheForTesting()
   })
 
-  it('uploadFotoBukti mengunggah file ke bucket privat siap-sar-media dan menyimpan ref kanonik', async () => {
+  it('uploadFotoBukti mengunggah file dengan prefix UID pengunggah ke bucket privat siap-sar-media', async () => {
     const uploadMock = jest.fn().mockResolvedValue({error: null})
     ;(getSupabaseBrowserClient as jest.Mock).mockReturnValue({
+      auth: {
+        getUser: jest.fn().mockResolvedValue({data: {user: {id: 'user-uuid-123'}}}),
+      },
       storage: {
         from: jest.fn((bucket: string) => {
           expect(bucket).toBe(STORAGE_BUCKET)
@@ -42,13 +47,35 @@ describe('Private Supabase Storage Upload & Signed URL Resolver', () => {
     const ref = await uploadFotoBukti(file, 'ba-101')
 
     expect(uploadMock).toHaveBeenCalledTimes(1)
-    expect(ref.startsWith(`${STORAGE_REF_PREFIX}berita-acara/ba-101/`)).toBe(true)
+    expect(ref.startsWith(`${STORAGE_REF_PREFIX}user-uuid-123/berita-acara/ba-101/`)).toBe(true)
     expect(ref.endsWith('.jpg')).toBe(true)
+  })
+
+  it('uploadFotoBukti fallback ke Data URL tanpa memanggil upload bila user.id tidak tersedia', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const uploadMock = jest.fn()
+    ;(getSupabaseBrowserClient as jest.Mock).mockReturnValue({
+      auth: {
+        getUser: jest.fn().mockResolvedValue({data: {user: null}}),
+        getSession: jest.fn().mockResolvedValue({data: {session: null}}),
+      },
+      storage: {
+        from: jest.fn(() => ({upload: uploadMock})),
+      },
+    })
+
+    const file = new File(['abc'], 'foto.jpg', {type: 'image/jpeg'})
+    const result = await uploadFotoBukti(file, 'ba-101')
+    expect(result).toBe('data:image/jpeg;base64,FALLBACK_DATA')
+    expect(uploadMock).not.toHaveBeenCalled()
   })
 
   it('uploadFotoBukti fallback ke Data URL bila upload storage gagal', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {})
     ;(getSupabaseBrowserClient as jest.Mock).mockReturnValue({
+      auth: {
+        getUser: jest.fn().mockResolvedValue({data: {user: {id: 'user-uuid-123'}}}),
+      },
       storage: {
         from: jest.fn(() => ({
           upload: jest.fn().mockResolvedValue({
@@ -61,6 +88,13 @@ describe('Private Supabase Storage Upload & Signed URL Resolver', () => {
     const file = new File(['abc'], 'foto.jpg', {type: 'image/jpeg'})
     const result = await uploadFotoBukti(file, 'ba-101')
     expect(result).toBe('data:image/jpeg;base64,FALLBACK_DATA')
+  })
+
+  it('setup-storage-bucket.sql menegakkan cek role + prefix auth.uid() tanpa tautologi OR authenticated', () => {
+    const sqlPath = path.join(process.cwd(), 'scripts', 'setup-storage-bucket.sql')
+    const sql = fs.readFileSync(sqlPath, 'utf8')
+    expect(sql).not.toMatch(/or\s+auth\.role\(\)\s*=\s*'authenticated'/i)
+    expect(sql).toMatch(/name\s+like\s+\(select\s+auth\.uid\(\)\)::text\s*\|\|\s*'\/%'/i)
   })
 
   it('resolveMediaUrls mempertahankan Base64 lama dan menghasilkan Signed URL untuk ref storage', async () => {
