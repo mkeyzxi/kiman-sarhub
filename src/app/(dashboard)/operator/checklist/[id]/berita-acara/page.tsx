@@ -57,7 +57,11 @@ import {
   useSupabaseUsers,
 } from "@/components/shared/use-supabase-data";
 import { useQueryScope } from "@/components/shared/query-provider";
-import { kompresGambarKeDataUrl } from "@/lib/image-compress";
+import {
+  uploadFotoBukti,
+  hapusFotoStorage,
+  useResolvedMediaUrls,
+} from "@/lib/storage-upload";
 import { DataLoading, DataError } from "@/components/shared/data-state";
 import { serahkanKerusakanAset } from "@/components/shared/db-writes";
 import { cn } from "@/lib/utils";
@@ -137,6 +141,7 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
     () => fotoBuktiDraft ?? baDetail?.fotoBukti ?? [],
     [fotoBuktiDraft, baDetail]
   );
+  const fotoBuktiUrls = useResolvedMediaUrls(fotoBukti);
   const [kendala, setKendala] = useState<BarisKendala[]>([]);
   const [pesan, setPesan] = useState<string | null>(null);
   const [gagal, setGagal] = useState<string | null>(null);
@@ -263,9 +268,9 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
     const files = e.target.files;
     if (!files) return;
     Array.from(files).forEach((file) => {
-      void kompresGambarKeDataUrl(file)
-        .then((dataUrl) => {
-          setFotoBuktiDraft((prev) => [...(prev ?? baDetail?.fotoBukti ?? []), dataUrl]);
+      void uploadFotoBukti(file, baId || checklistId)
+        .then((refOrDataUrl) => {
+          setFotoBuktiDraft((prev) => [...(prev ?? baDetail?.fotoBukti ?? []), refOrDataUrl]);
         })
         .catch(() => {
           setGagal("Sebagian foto gagal diproses.");
@@ -276,6 +281,10 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
   };
 
   const handleHapusFoto = (index: number) => {
+    const targetRef = fotoBukti[index];
+    if (targetRef) {
+      void hapusFotoStorage(targetRef);
+    }
     setFotoBuktiDraft((prev) =>
       (prev ?? baDetail?.fotoBukti ?? []).filter((_, i) => i !== index)
     );
@@ -787,26 +796,35 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
                     Belum ada foto. Upload bukti kerusakan di sini.
                   </p>
                 )}
-                {fotoBukti.map((foto, idx) => (
-                  <div
-                    key={idx}
-                    className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200"
-                  >
-                    <img
-                      src={foto}
-                      alt={`Bukti ${idx + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleHapusFoto(idx)}
-                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700"
-                      aria-label="Hapus foto"
+                {fotoBukti.map((foto, idx) => {
+                  const previewUrl = fotoBuktiUrls[idx] || "";
+                  return (
+                    <div
+                      key={idx}
+                      className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                     >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
+                      {previewUrl ? (
+                        <img
+                          src={previewUrl}
+                          alt={`Bukti ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
+                          Memuat…
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleHapusFoto(idx)}
+                        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700"
+                        aria-label="Hapus foto"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}

@@ -1,24 +1,26 @@
 "use client";
 
-import { Bell, Search, Menu } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Bell, CheckCheck, Menu, QrCode, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { notifikasiList } from "@/components/shared/mock-data";
 import { roleLabels } from "@/config/navigation";
-import type { UserRole } from "@/components/shared/mock-data";
-import Link from "next/link";
+import { formatTanggal, type UserRole } from "@/lib/domain-helpers";
 import { useLocalStorageValue } from "@/lib/use-local-storage";
+import { useNotifications } from "@/components/shared/use-supabase-data";
+import {
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "@/components/shared/db-writes";
+import { QrScannerModal } from "@/components/shared/qr-scanner-modal";
+import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   onMenuClick?: () => void;
   role?: UserRole;
 }
 
-/**
- * Generate inisial dari nama user
- * Contoh: "Mahmud Afandi" -> "MA"
- *          "Medline" -> "ME"
- */
 function getInitials(name: string): string {
   if (!name) return "??";
   const words = name.trim().split(/\s+/);
@@ -29,76 +31,233 @@ function getInitials(name: string): string {
 }
 
 export function Header({ onMenuClick, role }: HeaderProps) {
-  const unreadCount = notifikasiList.filter((n) => !n.dibaca).length;
+  const { data: notifications } = useNotifications();
+  const unreadCount = notifications.filter((n) => !n.dibaca).length;
   const displayRole = role ? roleLabels[role] : null;
 
-  // Baca nama user dari localStorage (reaktif, tanpa setState di effect)
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const notifContainerRef = useRef<HTMLDivElement>(null);
+
   const storedName = useLocalStorageValue("userNama");
   const legacyName = useLocalStorageValue("userName");
   const userName = storedName || legacyName;
 
-  // Gunakan nama dari localStorage atau fallback
   const displayName = userName || "User";
   const displayInitials = getInitials(displayName);
 
-  return (
-    <header className="h-14 md:h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 md:px-6 sticky top-0 z-20 shrink-0 print:hidden">
-      {/* Left: hamburger for mobile */}
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden"
-          onClick={onMenuClick}
-          aria-label="Buka menu"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
+  const bolehScanQr =
+    role === "OPERATOR_LAPANGAN" ||
+    role === "PENGELOLA_BMN" ||
+    role === "ADMIN_IT";
 
-        {/* Search — visible on sm+ */}
-        <div className="hidden sm:flex items-center">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Cari aset, tiket..."
-              className="w-64 h-9 pl-9 pr-4 rounded-full bg-slate-100 text-sm text-slate-600 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white border border-transparent focus:border-primary/30 transition-all"
-            />
+  useEffect(() => {
+    if (!notifOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        notifContainerRef.current &&
+        !notifContainerRef.current.contains(e.target as Node)
+      ) {
+        setNotifOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notifOpen]);
+
+  const handleMarkOne = async (id: string, dibaca: boolean) => {
+    if (dibaca) return;
+    try {
+      await markNotificationRead(id);
+    } catch {
+      // Abaikan kegagalan ringan saat menandai notifikasi
+    }
+  };
+
+  const handleMarkAll = async () => {
+    if (unreadCount === 0 || markingAll) return;
+    setMarkingAll(true);
+    try {
+      await markAllNotificationsRead();
+    } catch {
+      // Abaikan kegagalan ringan
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
+  return (
+    <>
+      <header className="h-14 md:h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 md:px-6 sticky top-0 z-20 shrink-0 print:hidden">
+        {/* Left: hamburger for mobile */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={onMenuClick}
+            aria-label="Buka menu"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+
+          {/* Search — visible on sm+ */}
+          <div className="hidden sm:flex items-center">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Cari aset, tiket..."
+                className="w-64 h-9 pl-9 pr-4 rounded-full bg-slate-100 text-sm text-slate-600 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white border border-transparent focus:border-primary/30 transition-all"
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Right: notifications + profile */}
-      <div className="flex items-center gap-3">
-        {/* Notifications */}
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5 text-slate-400" />
-          {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary" />
+        {/* Right: QR scan + notifications + profile */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {bolehScanQr && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setQrOpen(true)}
+              aria-label="Scan QR Aset"
+            >
+              <QrCode className="h-4 w-4 text-primary" />
+              <span className="hidden sm:inline">Scan QR</span>
+            </Button>
           )}
-        </Button>
 
-        {/* Divider */}
-        <div className="w-px h-8 bg-slate-200 hidden sm:block" />
+          {/* Live Notifications */}
+          <div className="relative" ref={notifContainerRef}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              onClick={() => setNotifOpen((prev) => !prev)}
+              aria-label="Notifikasi"
+              aria-expanded={notifOpen}
+            >
+              <Bell className="h-5 w-5 text-slate-500" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </Button>
 
-        {/* Profile - Nama dinamis dari localStorage, bisa klik ke halaman profile */}
-        <Link
-          href="/profile"
-          className="flex items-center gap-3 rounded-lg p-1 transition-colors hover:bg-slate-100"
-        >
-          <Avatar className="h-9 w-9">
-            <AvatarFallback className="bg-primary-light text-primary text-xs font-semibold">
-              {displayInitials}
-            </AvatarFallback>
-          </Avatar>
-          <div className="hidden sm:block">
-            <p className="text-sm font-medium text-slate-800">{displayName}</p>
-            <p className="text-xs text-slate-500">
-              {displayRole || "Kepala Kantor"}
-            </p>
+            {notifOpen && (
+              <div
+                role="region"
+                aria-label="Daftar Notifikasi"
+                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white shadow-lg z-50"
+              >
+                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      Notifikasi
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {unreadCount > 0
+                        ? `${unreadCount} belum dibaca`
+                        : "Semua sudah dibaca"}
+                    </p>
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAll}
+                      disabled={markingAll}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      <CheckCheck className="h-3.5 w-3.5" />
+                      Tandai semua
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                  {notifications.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-xs text-slate-400">
+                      Belum ada notifikasi.
+                    </p>
+                  ) : (
+                    notifications.slice(0, 15).map((notif) => (
+                      <button
+                        key={notif.id}
+                        type="button"
+                        onClick={() => handleMarkOne(notif.id, notif.dibaca)}
+                        className={cn(
+                          "w-full px-4 py-3 text-left transition-colors hover:bg-slate-50",
+                          !notif.dibaca && "bg-primary/5"
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-semibold text-slate-800">
+                            {notif.judul}
+                          </p>
+                          {!notif.dibaca && (
+                            <span
+                              className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"
+                              aria-label="Belum dibaca"
+                            />
+                          )}
+                        </div>
+                        {notif.pesan && (
+                          <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                            {notif.pesan}
+                          </p>
+                        )}
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {formatTanggal(notif.tanggal)}
+                        </p>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        </Link>
-      </div>
-    </header>
+
+          {/* Divider */}
+          <div className="w-px h-8 bg-slate-200 hidden sm:block" />
+
+          {/* Profile */}
+          <Link
+            href="/profile"
+            className="flex items-center gap-3 rounded-lg p-1 transition-colors hover:bg-slate-100"
+          >
+            <Avatar className="h-9 w-9">
+              <AvatarFallback className="bg-primary-light text-primary text-xs font-semibold">
+                {displayInitials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="hidden sm:block">
+              <p className="text-sm font-medium text-slate-800">{displayName}</p>
+              <p className="text-xs text-slate-500">
+                {displayRole || "Kepala Kantor"}
+              </p>
+            </div>
+          </Link>
+        </div>
+      </header>
+
+      <QrScannerModal
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        role={role}
+      />
+    </>
   );
 }

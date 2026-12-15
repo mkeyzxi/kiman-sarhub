@@ -1,45 +1,40 @@
-"use client";
+'use client'
 
-import { useEffect } from "react";
+import {useEffect} from 'react'
 
 export default function GlobalError({
   error,
   retry,
   reset,
 }: {
-  error: Error & { digest?: string };
-  retry?: () => void;
-  reset?: () => void;
+  error: Error & {digest?: string}
+  retry?: () => void
+  reset?: () => void
 }) {
   useEffect(() => {
-    console.error("Unhandled global error:", error);
-  }, [error]);
+    console.error('Unhandled global error:', error)
+  }, [error])
 
   const handleRetry = () => {
-    if (typeof retry === "function") {
-      retry();
-      return;
+    if (typeof retry === 'function') {
+      retry()
+      return
     }
-    if (typeof reset === "function") {
-      reset();
+    if (typeof reset === 'function') {
+      reset()
     }
-  };
+  }
 
   return (
     <html lang="id">
       <body className="flex min-h-screen items-center justify-center bg-slate-50 px-4 font-sans text-slate-800">
         <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-slate-900">
-            Gangguan Aplikasi SIAP SAR
-          </h1>
+          <h1 className="text-xl font-bold text-slate-900">Gangguan Aplikasi SIAP SAR</h1>
           <p className="mt-2 text-sm text-slate-600">
-            Terjadi kesalahan tak terduga pada aplikasi. Silakan coba muat ulang
-            halaman.
+            Terjadi kesalahan tak terduga pada aplikasi. Silakan coba muat ulang halaman.
           </p>
           {error.digest && (
-            <p className="mt-2 font-mono text-xs text-slate-400">
-              Kode Referensi: {error.digest}
-            </p>
+            <p className="mt-2 font-mono text-xs text-slate-400">Kode Referensi: {error.digest}</p>
           )}
           <div className="mt-5 flex justify-center gap-3">
             <button
@@ -59,5 +54,5 @@ export default function GlobalError({
         </div>
       </body>
     </html>
-  );
+  )
 }

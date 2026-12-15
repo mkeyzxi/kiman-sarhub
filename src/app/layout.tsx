@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "react-loading-skeleton/dist/skeleton.css";
+import { PwaRegister } from "@/components/shared/pwa-register";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -79,7 +80,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${inter.variable} h-full antialiased`}>
-      <body className="h-full font-sans">{children}</body>
+      <body className="h-full font-sans">
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   );
 }

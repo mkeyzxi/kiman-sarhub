@@ -40,6 +40,7 @@ import {
 import { DataLoading, DataError } from "@/components/shared/data-state";
 import { useSesiUser } from "@/components/shared/use-session";
 import { roleLabels, type UserRole } from "@/config/navigation";
+import { useResolvedMediaUrls } from "@/lib/storage-upload";
 import { cn } from "@/lib/utils";
 
 const severityVariant: Record<TingkatKeparahan, "danger" | "warning" | "success"> = {
@@ -84,6 +85,7 @@ export default function DetailTiketPage() {
   const beritaAcaraSummary = ticket ? beritaAcaraByTiket(ticket.id) : undefined;
   const { data: beritaAcaraDetail } = useBeritaAcaraById(beritaAcaraSummary?.id);
   const beritaAcara = beritaAcaraDetail ?? beritaAcaraSummary;
+  const fotoBuktiUrls = useResolvedMediaUrls(beritaAcara?.fotoBukti ?? []);
   // Penanggung jawab (operator) adalah pelaksana perbaikan: ia ikut punya
   // hak ubah status tiket yang diarahkan ke NIP-nya (RLS sudah mengizinkan
   // update bila `assigned_to = nip_jwt`).
@@ -371,14 +373,16 @@ export default function DetailTiketPage() {
                   Foto Bukti ({beritaAcara.fotoBukti.length})
                 </p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {beritaAcara.fotoBukti.map((foto, idx) => (
-                    <img
-                      key={idx}
-                      src={foto}
-                      alt={`Bukti ${idx + 1}`}
-                      className="h-24 w-full rounded-lg border border-slate-200 object-cover"
-                    />
-                  ))}
+                  {fotoBuktiUrls.map((foto, idx) =>
+                    foto ? (
+                      <img
+                        key={idx}
+                        src={foto}
+                        alt={`Bukti ${idx + 1}`}
+                        className="h-24 w-full rounded-lg border border-slate-200 object-cover"
+                      />
+                    ) : null
+                  )}
                 </div>
               </div>
             )}

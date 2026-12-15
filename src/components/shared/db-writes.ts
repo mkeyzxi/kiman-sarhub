@@ -475,3 +475,25 @@ export async function putuskanTiketMaintenance(
   await insertLog("UPDATE", "ews_tickets", `Tiket maintenance ${tiketId} ${selesai ? "diselesaikan" : "ditolak"}`, nip);
   await invalidateTables(["ews_tickets", "asets", "riwayat_aset", "activity_log"]);
 }
+
+/** Tandai satu notifikasi sebagai sudah dibaca. */
+export async function markNotificationRead(id: string): Promise<void> {
+  const supa = getSupabaseBrowserClient();
+  const { error } = await supa
+    .from("notifications")
+    .update({ dibaca: true } as never)
+    .eq("id", id);
+  if (error) throw new Error(pesan(error.message));
+  await invalidateTables(["notifications"]);
+}
+
+/** Tandai seluruh notifikasi yang belum dibaca sebagai sudah dibaca. */
+export async function markAllNotificationsRead(): Promise<void> {
+  const supa = getSupabaseBrowserClient();
+  const { error } = await supa
+    .from("notifications")
+    .update({ dibaca: true } as never)
+    .eq("dibaca", false);
+  if (error) throw new Error(pesan(error.message));
+  await invalidateTables(["notifications"]);
+}
