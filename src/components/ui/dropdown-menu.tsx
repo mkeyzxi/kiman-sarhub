@@ -55,6 +55,7 @@ const DropdownMenuTrigger = React.forwardRef<
   return (
     <button
       ref={ref}
+      type="button"
       aria-expanded={open}
       aria-haspopup="menu"
       className={className}
@@ -115,6 +116,21 @@ const DropdownMenuContent = React.forwardRef<
         else if (ref) ref.current = node;
       }}
       role="menu"
+      onKeyDown={(e) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+        const items = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')
+        );
+        if (items.length === 0) return;
+        const idx = items.indexOf(document.activeElement as HTMLElement);
+        let nextIdx = idx;
+        if (e.key === "ArrowDown") nextIdx = idx < 0 ? 0 : (idx + 1) % items.length;
+        else if (e.key === "ArrowUp") nextIdx = idx <= 0 ? items.length - 1 : idx - 1;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = items.length - 1;
+        e.preventDefault();
+        items[nextIdx]?.focus();
+      }}
       className={cn(
         "absolute z-50 mt-2 min-w-[10rem] overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg",
         align === "end" ? "right-0" : "left-0",

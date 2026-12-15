@@ -22,6 +22,7 @@
 
 import type { BarisKendala } from "@/lib/domain-helpers";
 import { KopSuratDokumen } from "@/components/shared/kop-surat-dokumen";
+import { useResolvedMediaUrls } from "@/lib/storage-upload";
 
 export interface DokumenBeritaAcaraProps {
   /** Nama aset yang diperiksa (dipakai di judul & paragraf pembuka). */
@@ -120,6 +121,7 @@ export function DokumenBeritaAcara({
   pelaporNama,
   pelaporJabatan,
 }: DokumenBeritaAcaraProps) {
+  const fotoTampil = useResolvedMediaUrls(fotoBukti);
   const nomorTampil = nomor.trim() || "...............................................";
 
   return (
@@ -224,15 +226,17 @@ export function DokumenBeritaAcara({
           Foto di bawah merupakan dokumentasi kondisi kendaraan yang diperiksa.
         </p>
         <div className="ba-doc-grid">
-          {fotoBukti.map((foto, idx) => (
-            <figure className="ba-doc-item" key={idx}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={foto} alt={kendala[idx]?.label ?? `Bukti ${idx + 1}`} />
-              <figcaption>
-                {kendala[idx]?.label ?? `Dokumentasi ${idx + 1}`}
-              </figcaption>
-            </figure>
-          ))}
+          {fotoTampil.map((foto, idx) =>
+            foto ? (
+              <figure className="ba-doc-item" key={idx}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={foto} alt={kendala[idx]?.label ?? `Bukti ${idx + 1}`} />
+                <figcaption>
+                  {kendala[idx]?.label ?? `Dokumentasi ${idx + 1}`}
+                </figcaption>
+              </figure>
+            ) : null
+          )}
         </div>
         {fotoBukti.length === 0 && (
           <p className="ba-documentation-note">Belum ada dokumentasi foto.</p>

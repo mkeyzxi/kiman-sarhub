@@ -69,12 +69,13 @@ function mapTicketRow(r: EwsTicketRow): EWSTicket {
  * Hook: tiket dari Supabase (via React Query cache bersama) + in-memory overlay,
  * digabung dengan dedup ID sehingga overlay sesi berjalan selalu menang.
  */
-export function useTicketsCombined(): {
+export function useTicketsCombined(options?: { enabled?: boolean }): {
   data: EWSTicket[];
   loading: boolean;
   error: string | null;
   refetch: () => void;
 } {
+  const enabled = options?.enabled ?? true;
   const scope = useQueryScope();
   const memoryData = useSyncExternalStore(
     subscribe,
@@ -84,6 +85,7 @@ export function useTicketsCombined(): {
 
   const query = useQuery<EwsTicketRow[], Error>({
     queryKey: queryKeys.table(scope, "ews_tickets", "*:tanggal_buat:desc"),
+    enabled,
     queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       const { data, error: err } = await supa

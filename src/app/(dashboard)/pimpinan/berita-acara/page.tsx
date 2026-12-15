@@ -619,8 +619,9 @@ export default function BeritaAcaraPimpinanPage() {
       <div className="sm:px-2 pt-3 pb-4 border-t sm:border-t-sm sm:border-slate-200">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
+              aria-label="Cari berita acara berdasarkan aset, nomor surat, atau pengaju"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -631,6 +632,7 @@ export default function BeritaAcaraPimpinanPage() {
             />
           </div>
           <Select
+            aria-label="Filter status berita acara pimpinan"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);

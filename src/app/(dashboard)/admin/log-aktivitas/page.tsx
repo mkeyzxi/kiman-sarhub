@@ -198,8 +198,9 @@ export default function LogAktivitasPage() {
       <div className="sm:px-2 sm:space-y-3 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
+              aria-label="Cari log aktivitas berdasarkan nama pengguna, NIP, unit, atau deskripsi"
               placeholder="Cari nama pengguna, NIP, unit, atau deskripsi aktivitas…"
               className="pl-9"
               value={searchQuery}
@@ -223,8 +224,8 @@ export default function LogAktivitasPage() {
         {/* Rentang tanggal + reset */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <Calendar className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-medium text-slate-500">
+            <Calendar aria-hidden="true" className="h-4 w-4 text-slate-500" />
+            <span className="text-xs font-medium text-slate-600">
               Rentang tanggal: {tanggalMulai || tanggalAkhir ? `${tanggalMulai || "…"} – ${tanggalAkhir || "…"}` : "semua"}
             </span>
             <Input
@@ -234,7 +235,7 @@ export default function LogAktivitasPage() {
               onChange={(e) => setTanggalMulai(e.target.value)}
               aria-label="Tanggal mulai"
             />
-            <span className="text-xs text-slate-400">s.d.</span>
+            <span className="text-xs text-slate-600">s.d.</span>
             <Input
               type="date"
               className="sm:w-44"

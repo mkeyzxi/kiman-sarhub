@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "react-loading-skeleton/dist/skeleton.css";
+import { PwaRegister } from "@/components/shared/pwa-register";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 /** URL publik situs — dipakai untuk membangun URL absolut Open Graph. */
@@ -43,11 +45,11 @@ export const metadata: Metadata = {
   ],
   manifest: "/manifest.webmanifest",
   robots: {
-    index: true,
-    follow: true,
+    index: false,
+    follow: false,
     googleBot: {
-      index: true,
-      follow: true,
+      index: false,
+      follow: false,
     },
   },
   openGraph: {
@@ -79,7 +81,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${inter.variable} h-full antialiased`}>
-      <body className="h-full font-sans">{children}</body>
+      <body className="h-full font-sans">
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   );
 }

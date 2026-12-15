@@ -182,6 +182,7 @@ export default function LaporanPage() {
         </div>
         <div className="relative flex items-center gap-2">
           <Select
+            aria-label="Pilih tahun laporan"
             value={selectedYear}
             onChange={(e) => {
               setSelectedYear(e.target.value);
@@ -194,7 +195,7 @@ export default function LaporanPage() {
           </Select>
           <DropdownMenu>
             <DropdownMenuTrigger className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-offset-2">
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4" aria-hidden="true" />
               Export
             </DropdownMenuTrigger>
             <DropdownMenuContent className="absolute right-0 z-50 mt-2 min-w-[10rem] overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
@@ -298,7 +299,7 @@ export default function LaporanPage() {
               Logbook Perjalanan
             </h2>
           </div>
-          <p className="text-xs text-slate-400 sm:mt-0 mt-2">
+          <p className="text-xs text-slate-600 sm:mt-0 mt-2">
             {logbookTahun.length} perjalanan tercatat pada tahun {selectedYear}
           </p>
         </div>
@@ -356,7 +357,7 @@ export default function LaporanPage() {
                       </span>
                     </div>
                     {log.catatan && (
-                      <p className="mt-2 truncate text-xs text-slate-400">
+                      <p className="mt-2 truncate text-xs text-slate-600">
                         {log.catatan}
                       </p>
                     )}
@@ -412,8 +413,8 @@ export default function LaporanPage() {
                     <span className="font-medium">{log.target}</span>
                     {" "}<span className="text-slate-500">{log.aksi.replace(/_/g, " ").toLowerCase()}</span>
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5">{log.detail}</p>
-                  <p className="text-xs text-slate-400 mt-1">{formatTanggal(log.tanggal)}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{log.detail}</p>
+                  <p className="text-xs text-slate-600 mt-1">{formatTanggal(log.tanggal)}</p>
                 </div>
               </div>
             ))}

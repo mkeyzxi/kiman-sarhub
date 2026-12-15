@@ -68,7 +68,7 @@ function StatCard({ label, value, icon: Icon, iconBg, iconColor, subText, aktif,
             >
               {label}
             </p>
-            {subText && <p className="text-xs text-slate-400">{subText}</p>}
+            {subText && <p className="text-xs text-slate-600">{subText}</p>}
           </div>
         </div>
       </Card>
@@ -302,8 +302,9 @@ export default function TiketMaintenancePage() {
       <div className="sm:px-2 pt-3 pb-4 border-t sm:border-t-sm sm:border-slate-200">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
+              aria-label="Cari tiket maintenance berdasarkan judul atau deskripsi"
               placeholder="Cari judul atau deskripsi..."
               className="pl-9"
               value={searchQuery}
@@ -311,6 +312,7 @@ export default function TiketMaintenancePage() {
             />
           </div>
           <Select
+            aria-label="Filter tingkat keparahan tiket"
             className="sm:w-40"
             value={tingkatFilter}
             onChange={(e) => setTingkatFilter(e.target.value)}
@@ -321,6 +323,7 @@ export default function TiketMaintenancePage() {
             <option value="Tinggi">Tinggi</option>
           </Select>
           <Select
+            aria-label="Filter status tiket"
             className="sm:w-40"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}

@@ -363,8 +363,9 @@ export default function LogbookPerjalananPage() {
       <div className="sm:px-2 pt-3 pb-4 border-t sm:border-t-sm sm:border-slate-200">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
             <Input
+              aria-label="Cari logbook berdasarkan rute, tujuan, atau pengguna"
               placeholder="Cari rute, tujuan, atau pengguna..."
               className="pl-7"
               value={searchQuery}
@@ -372,6 +373,7 @@ export default function LogbookPerjalananPage() {
             />
           </div>
           <Select
+            aria-label="Filter status perjalanan logbook"
             className="sm:w-48"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -416,7 +418,7 @@ export default function LogbookPerjalananPage() {
                 <div className="text-sm">
                   <p className="font-mono">{row.jamBerangkat}</p>
                   {row.jamKembali && (
-                    <p className="font-mono text-slate-400">{row.jamKembali}</p>
+                    <p className="font-mono text-slate-600">{row.jamKembali}</p>
                   )}
                 </div>
               ),
@@ -471,18 +473,18 @@ export default function LogbookPerjalananPage() {
               header: "Endurance",
               render: (row) =>
                 row.enduranceAwal === undefined ? (
-                  <span className="text-xs text-slate-400">-</span>
+                  <span className="text-xs text-slate-600">-</span>
                 ) : (
                   <div className="text-sm">
                     <p className="text-slate-700">
                       {formatEndurance(row.enduranceAwal)}
                     </p>
                     {row.enduranceAkhir ? (
-                      <p className="text-slate-400">
+                      <p className="text-slate-600">
                         {formatEndurance(row.enduranceAkhir)}
                       </p>
                     ) : (
-                      <p className="text-xs text-slate-400">Belum kembali</p>
+                      <p className="text-xs text-slate-600">Belum kembali</p>
                     )}
                   </div>
                 ),

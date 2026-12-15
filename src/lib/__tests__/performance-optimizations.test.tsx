@@ -3,10 +3,15 @@ import {render, screen, waitFor, act} from '@testing-library/react'
 import {QueryProvider} from '@/components/shared/query-provider'
 import {
   BERITA_ACARA_LIST_COLUMNS,
+  NOTIFICATION_LIST_COLUMNS,
+  USERS_LIST_COLUMNS,
   useActivityLog,
   useBeritaAcara,
   useBeritaAcaraById,
+  useNotifications,
+  useSupabaseUsers,
 } from '@/components/shared/use-supabase-data'
+import {useNavigationBadges} from '@/components/shared/use-navigation-badges'
 import {useSesiUser} from '@/components/shared/use-session'
 import {hitungStatusAsetLive, type Aset, type LogbookPerjalanan} from '@/lib/domain-helpers'
 import {kompresGambarKeDataUrl} from '@/lib/image-compress'
@@ -387,6 +392,64 @@ describe('Optimasi Performa dashboard-siap-sar', () => {
       const logCalls = mock.calls.filter((c) => c.table === 'activity_log')
       expect(logCalls.length).toBeGreaterThanOrEqual(2)
       expect(logCalls[logCalls.length - 1]?.limitArg).toBeUndefined()
+    })
+  })
+
+  it('6. useNotifications & useSupabaseUsers membatasi payload kolom dan limit default', async () => {
+    const mock = createMockSupabase()
+    ;(getSupabaseBrowserClient as jest.Mock).mockReturnValue(mock.client)
+
+    function HeaderUsersProbe() {
+      const notifs = useNotifications()
+      const users = useSupabaseUsers()
+      return (
+        <span data-testid="notif-users">
+          {String(notifs.loading)}|{String(users.loading)}
+        </span>
+      )
+    }
+
+    render(
+      <QueryProvider role="ADMIN_IT" nip="198208042009121003">
+        <HeaderUsersProbe />
+      </QueryProvider>,
+    )
+
+    await waitFor(() => {
+      expect(mock.calls.some((c) => c.table === 'notifications')).toBe(true)
+      expect(mock.calls.some((c) => c.table === 'users')).toBe(true)
+    })
+
+    const notifCall = mock.calls.find((c) => c.table === 'notifications')
+    const usersCall = mock.calls.find((c) => c.table === 'users')
+    expect(notifCall?.columns).toBe(NOTIFICATION_LIST_COLUMNS)
+    expect(notifCall?.limitArg).toBe(50)
+    expect(usersCall?.columns).toBe(USERS_LIST_COLUMNS)
+  })
+
+  it('7. useNavigationBadges menghindari query ews_tickets & berita_acara pada role yang tidak memakai badge sidebar', async () => {
+    const mock = createMockSupabase()
+    ;(getSupabaseBrowserClient as jest.Mock).mockReturnValue(mock.client)
+
+    function BadgeProbe() {
+      const badges = useNavigationBadges()
+      return (
+        <span data-testid="badge-val">
+          {badges.maintenance}|{badges.beritaAcara}
+        </span>
+      )
+    }
+
+    render(
+      <QueryProvider role="OPERATOR_LAPANGAN" nip="198208042009121003">
+        <BadgeProbe />
+      </QueryProvider>,
+    )
+
+    expect(screen.getByTestId('badge-val').textContent).toBe('0|0')
+    await waitFor(() => {
+      expect(mock.calls.filter((c) => c.table === 'ews_tickets')).toHaveLength(0)
+      expect(mock.calls.filter((c) => c.table === 'berita_acara')).toHaveLength(0)
     })
   })
 })

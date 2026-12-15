@@ -536,8 +536,8 @@ export default function PimpinanPage() {
         </CardHeader>
         <CardContent>
           {logbookList.length === 0 ? (
-            <div className="text-center py-8 text-slate-400">
-              <FileText className="h-10 w-10 mx-auto mb-2 opacity-50" />
+            <div className="text-center py-8 text-slate-600">
+              <FileText className="h-10 w-10 mx-auto mb-2 opacity-60" aria-hidden="true" />
               <p className="text-sm">Belum ada perjalanan tercatat</p>
             </div>
           ) : (
@@ -570,7 +570,7 @@ export default function PimpinanPage() {
                       </span>
                     </div>
                     {lp.catatan && (
-                      <p className="text-xs text-slate-400 mt-1">{lp.catatan}</p>
+                      <p className="text-xs text-slate-600 mt-1">{lp.catatan}</p>
                     )}
                   </div>
                   <Badge variant={lp.status === "Selesai" ? "success" : lp.status === "Sedang Digunakan" ? "warning" : "default"}>
@@ -601,8 +601,8 @@ export default function PimpinanPage() {
                 )} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-slate-800">{notif.judul}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{notif.pesan}</p>
-                  <p className="text-xs text-slate-400 mt-1">{formatTanggal(notif.tanggal)}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{notif.pesan}</p>
+                  <p className="text-xs text-slate-600 mt-1">{formatTanggal(notif.tanggal)}</p>
                 </div>
                 {!notif.dibaca && (
                   <Badge variant="default" className="text-xs">Baru</Badge>

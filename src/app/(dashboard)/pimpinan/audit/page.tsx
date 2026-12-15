@@ -278,8 +278,9 @@ export default function AuditPage() {
       <div className="sm:px-2 pt-2 pb-3 border-t sm:border-t-sm sm:border-slate-200">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
+              aria-label="Cari personel berdasarkan nama atau NIP"
               placeholder="Cari nama atau NIP personel…"
               className="pl-9"
               value={cari}
@@ -287,6 +288,7 @@ export default function AuditPage() {
             />
           </div>
           <Select
+            aria-label="Pilih periode bulan audit"
             className="sm:w-56"
             value={periode}
             onChange={(e) => setPeriode(e.target.value)}
@@ -299,6 +301,7 @@ export default function AuditPage() {
             ))}
           </Select>
           <Select
+            aria-label="Filter kategori skor kepatuhan"
             className="sm:w-56"
             value={kategori}
             onChange={(e) => setKategori(e.target.value)}

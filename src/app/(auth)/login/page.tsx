@@ -106,57 +106,58 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen w-full bg-white">
       {/* Bagian Kiri - Branding (Hanya muncul di Desktop) */}
-      <div
+      <aside
+        aria-label="Tentang Dashboard SIAP SAR"
         className="relative hidden w-1/2 flex-col items-center justify-center bg-cover bg-center p-12 lg:flex"
         style={{backgroundImage: `url(${LOGIN_BACKGROUND})`}}
       >
         {/* Overlay gelap agar teks putih tetap kontras */}
-        <div className="absolute inset-0 bg-black/60"></div>
+        <div aria-hidden="true" className="absolute inset-0 bg-black/60"></div>
 
         <div className="relative z-10 flex flex-col items-center">
           {/* Logo muncul di desktop (kiri) dengan ukuran proporsional */}
           <Image
             src="/logo-transparant.png"
-            alt="Logo Siap SAR"
+            alt="Logo Basarnas SIAP SAR"
             width={180}
             height={180}
             priority
             className="mb-6 drop-shadow-lg"
           />
-          <h1 className="text-center text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
+          <p className="text-center text-4xl font-extrabold tracking-tight text-white drop-shadow-md">
             Siap SAR
-          </h1>
+          </p>
           <p className="mt-4 max-w-md text-center text-base font-medium leading-relaxed text-slate-100 drop-shadow">
             Sistem Informasi Aset Terpadu
             <br />
             Kantor Pencarian dan Pertolongan Kelas B Mamuju
           </p>
         </div>
-      </div>
+      </aside>
 
       {/* Bagian Kanan - Form Autentikasi */}
-      <div className="flex w-full items-center justify-center p-8 sm:p-12 lg:w-1/2">
+      <main className="flex w-full items-center justify-center p-8 sm:p-12 lg:w-1/2">
         <div className="w-full max-w-md">
           {/* Header Mobile: Logo muncul di sini karena panel kiri disembunyikan */}
           <div className="mb-10 flex flex-col items-center text-center lg:hidden">
             <Image
               src="/logo-transparant.png"
-              alt="Logo Siap SAR"
+              alt="Logo Basarnas SIAP SAR"
               width={80}
               height={80}
               priority
               className="mb-4"
             />
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-800">Siap SAR</h1>
-            <p className="mt-2 text-sm font-medium text-slate-500">
+            <p className="text-3xl font-extrabold tracking-tight text-slate-800">Siap SAR</p>
+            <p className="mt-2 text-sm font-medium text-slate-600">
               Kantor Pencarian dan Pertolongan Kelas B Mamuju
             </p>
           </div>
 
-          {/* Header Desktop: Tanpa logo agar tidak redundan dengan panel kiri */}
-          <div className="mb-8 hidden lg:block">
-            <h2 className="text-3xl font-bold text-slate-800">Selamat Datang</h2>
-            <p className="mt-2 text-base text-slate-500">
+          {/* Header Utama Form Login */}
+          <div className="mb-8">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">Selamat Datang</h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-600">
               Silakan masuk ke akun Anda untuk melanjutkan.
             </p>
           </div>
@@ -166,12 +167,18 @@ function LoginForm() {
             <div className="space-y-2">
               <Label htmlFor="nip">NIP</Label>
               <div className="relative">
-                <UserRound className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+                <UserRound
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500"
+                />
                 <Input
                   id="nip"
                   type="text"
                   inputMode="numeric"
+                  autoComplete="username"
                   placeholder="Masukkan NIP"
+                  aria-describedby="nip-help"
+                  aria-invalid={Boolean(error)}
                   className="h-12 pl-11 text-base font-mono tracking-wider"
                   value={nip}
                   onChange={(e) => setNip(e.target.value)}
@@ -180,7 +187,7 @@ function LoginForm() {
                   maxLength={18}
                 />
               </div>
-              <p className="text-xs text-slate-400">
+              <p id="nip-help" className="text-xs text-slate-600">
                 Masukkan NIP Anda (16-18 digit) untuk login.
               </p>
             </div>
@@ -189,11 +196,16 @@ function LoginForm() {
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+                <Lock
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500"
+                />
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   placeholder="Masukkan password"
+                  aria-invalid={Boolean(error)}
                   className="h-12 pl-11 pr-12 text-base"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -202,9 +214,15 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 transition-colors hover:text-slate-700"
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-pressed={showPassword}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-600 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  {showPassword ? (
+                    <EyeOff className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-5" aria-hidden="true" />
+                  )}
                 </button>
               </div>
             </div>
@@ -270,9 +288,9 @@ function LoginForm() {
                   Ingat saya
                 </Label>
               </div>
-              <a href="#" className="text-sm font-semibold text-primary hover:underline">
-                Hubungi Admin IT
-              </a>
+              <span className="text-sm font-medium text-slate-600">
+                Lupa akses? Hubungi Admin IT
+              </span>
             </div>
 
             {/* Submit */}
@@ -284,7 +302,7 @@ function LoginForm() {
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
                   Memproses...
                 </>
               ) : (
@@ -294,12 +312,12 @@ function LoginForm() {
           </form>
 
           {/* Footer */}
-          <p className="mt-12 text-center text-xs font-medium text-slate-400">
+          <p className="mt-12 text-center text-xs font-medium text-slate-600">
             &copy; {new Date().getFullYear()} Kantor Pencarian dan Pertolongan Kelas B Mamuju. All
             rights reserved.
           </p>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

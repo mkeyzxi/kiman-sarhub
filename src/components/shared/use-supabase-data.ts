@@ -101,6 +101,13 @@ export const BERITA_ACARA_LIST_COLUMNS =
 
 export const BERITA_ACARA_LIST_VARIANT = `${BERITA_ACARA_LIST_COLUMNS}:tanggal_buat:desc`;
 
+/** Kolom ringkas notifikasi Header (menghindari download field tak terpakai & membatasi jumlah baris). */
+export const NOTIFICATION_LIST_COLUMNS =
+  "id, judul, pesan, tipe, dibaca, tanggal";
+
+/** Kolom pengguna yang benar-benar dipakai `mapUser()` pada daftar & pemetaan nama PJ. */
+export const USERS_LIST_COLUMNS = "id, nip, nama, email, role, aktif";
+
 /**
  * Hook generik: fetch 1 tabel + mapping dengan React Query cache.
  *
@@ -116,7 +123,8 @@ function useSupabaseTable<T, M>(
   select: string,
   mapFn: (rows: T[]) => M[],
   orderBy?: UrutanKolom,
-  limit?: number | null
+  limit?: number | null,
+  enabled = true
 ): SupabaseQueryResult<M> {
   const scope = useQueryScope();
   const orderCol = orderBy?.col;
@@ -128,13 +136,19 @@ function useSupabaseTable<T, M>(
 
   const query = useQuery<T[], Error>({
     queryKey: queryKeys.table(scope, table, variant),
+    enabled,
     queryFn: async () => {
       const supa = getSupabaseBrowserClient();
       let builder = supa.from(table).select(select as never);
       if (orderCol) {
         builder = builder.order(orderCol, { ascending: orderAsc });
       }
-      if (limit && limit > 0) {
+      if (
+        limit &&
+        limit > 0 &&
+        typeof (builder as unknown as { limit?: (n: number) => typeof builder }).limit ===
+          "function"
+      ) {
         builder = builder.limit(limit);
       }
       const { data, error: err } = await builder;
@@ -157,7 +171,7 @@ function useSupabaseTable<T, M>(
 
   return {
     data,
-    loading: query.isPending,
+    loading: enabled && query.isPending,
     error: query.error?.message ?? null,
     refetch,
   };
@@ -358,12 +372,15 @@ export function useCatatanPerbaikan(): SupabaseQueryResult<CatatanPerbaikanMappe
   );
 }
 
-export function useNotifications(): SupabaseQueryResult<NotifikasiMapped> {
+export function useNotifications(
+  limit: number | null = 50
+): SupabaseQueryResult<NotifikasiMapped> {
   return useSupabaseTable<NotificationRow, NotifikasiMapped>(
     "notifications",
-    "*",
+    NOTIFICATION_LIST_COLUMNS,
     mapNotifications,
-    { col: "tanggal", ascending: false }
+    { col: "tanggal", ascending: false },
+    limit
   );
 }
 
@@ -392,12 +409,16 @@ export function useRiwayatOperasi(): SupabaseQueryResult<RiwayatOperasiMapped> {
   );
 }
 
-export function useBeritaAcara(): SupabaseQueryResult<BeritaAcaraMapped> {
+export function useBeritaAcara(options?: {
+  enabled?: boolean;
+}): SupabaseQueryResult<BeritaAcaraMapped> {
   return useSupabaseTable<BeritaAcaraRow, BeritaAcaraMapped>(
     "berita_acara",
     BERITA_ACARA_LIST_COLUMNS,
     mapBeritaAcara,
-    { col: "tanggal_buat", ascending: false }
+    { col: "tanggal_buat", ascending: false },
+    null,
+    options?.enabled ?? true
   );
 }
 
@@ -533,7 +554,11 @@ const mapUsersRaw = (rows: UserRow[]) => rows.map(mapUser);
 
 /** Daftar pengguna (dipakai halaman Admin IT). */
 export function useSupabaseUsers(): SupabaseQueryResult<UserInfo> {
-  return useSupabaseTable<UserRow, UserInfo>("users", "*", mapUsersList);
+  return useSupabaseTable<UserRow, UserInfo>(
+    "users",
+    USERS_LIST_COLUMNS,
+    mapUsersList
+  );
 }
 
 // ─── KARTU PENANGGUNG JAWAB (monitor alur kerusakan → perbaikan) ───────────
@@ -602,7 +627,7 @@ export interface HasilKartuPJ {
 export function useKartuPenanggungJawab(): HasilKartuPJ {
   const usersQ = useSupabaseTable<UserRow, UserInfo>(
     "users",
-    "*",
+    USERS_LIST_COLUMNS,
     mapUsersRaw
   );
   const asetsQ = useAsets();
@@ -629,30 +654,49 @@ export function useKartuPenanggungJawab(): HasilKartuPJ {
     const baData = baQ.data;
     const ewData = ewQ.data;
 
-    // Aset punya BA atau tiket EWS — hanya aset inilah yang "punya alur".
-    const asetDenganAlur = asetsData.filter((a) => {
-      const adaBA = baData.some((b) => b.asetId === a.id);
-      const adaTiket = ewData.some(
-        (t) => t.asetId === a.id && t.assignedTo === a.penanggungJawab
-      );
-      return adaBA || adaTiket;
-    });
+    // Pre-indeks O(N + M) untuk menghindari filter/sort berulang di dalam loop aset.
+    const asetDenganBa = new Set<string>();
+    const baTerbaruByAset = new Map<string, BeritaAcaraMapped>();
+    for (const b of baData) {
+      if (!b.asetId) continue;
+      asetDenganBa.add(b.asetId);
+      if (b.status === "Draf") continue;
+      const cur = baTerbaruByAset.get(b.asetId);
+      if (!cur || (b.tanggalBuat ?? "").localeCompare(cur.tanggalBuat ?? "") > 0) {
+        baTerbaruByAset.set(b.asetId, b);
+      }
+    }
+
+    const tiketByAsetPj = new Map<string, EwsTicketMapped>();
+    for (const t of ewData) {
+      if (!t.asetId || !t.assignedTo) continue;
+      const key = `${t.asetId}::${t.assignedTo}`;
+      if (!tiketByAsetPj.has(key)) {
+        tiketByAsetPj.set(key, t);
+      }
+    }
+
+    const userNamaByNip = new Map<string, string>();
+    for (const u of usersData) {
+      if (u.nip && u.nama) {
+        userNamaByNip.set(u.nip, u.nama);
+      }
+    }
 
     // Satu kartu per penanggung jawab; aset yang dimonitor = aset alurnya
-    // yang paling "baru" (urut tanggalBA/terbaru tiket).
+    // yang memiliki tahap progres tertinggi.
     const pjMap = new Map<string, { aset: (typeof asetsData)[0]; tahap: number }>();
-    for (const aset of asetDenganAlur) {
+    for (const aset of asetsData) {
       const pj = aset.penanggungJawab;
       if (!pj) continue;
 
-      // Cari BA terkait aset ini — tahap BA: Diserahkan→1, Diproses→2,
-      // Disetujui/Ditolak→3 (diteruskan ke tiket).
+      const adaBA = asetDenganBa.has(aset.id);
+      const tiketPJ = tiketByAsetPj.get(`${aset.id}::${pj}`);
+      if (!adaBA && !tiketPJ) continue;
+
+      // Tahap BA: Diserahkan→1, Diproses→2, Disetujui/Ditolak→3.
       let tahapBA = 0;
-      // Hanya hitung BA yang sudah DISERAKAN ke BMN (bukan Draf).
-      // Draf = belum masuk alur BMN, jadi tidak ditampilkan di kartu.
-      const baAset = baData
-        .filter((b) => b.asetId === aset.id && b.status !== "Draf")
-        .sort((a, b) => (b.tanggalBuat ?? "").localeCompare(a.tanggalBuat ?? ""))[0];
+      const baAset = baTerbaruByAset.get(aset.id);
       if (baAset) {
         switch (baAset.status) {
           case "Diserahkan":
@@ -668,40 +712,25 @@ export function useKartuPenanggungJawab(): HasilKartuPJ {
         }
       }
 
-      // Tiket EWS diarahkan ke PJ ini (aset sama) — tahap: ada tiket = 3,
-      // tiket "Selesai" = 4.
       let tahapTiket = 0;
-      const tiketPJ = ewData.find(
-        (t) => t.asetId === aset.id && t.assignedTo === pj
-      );
       if (tiketPJ) tahapTiket = 3;
       if (tiketPJ?.status === "Selesai") tahapTiket = 4;
 
-      // Tahap kartu = max(BA, Tiket) — alur maju ke arah perbaikan.
       const tahap = Math.max(tahapBA, tahapTiket);
-
       const prev = pjMap.get(pj);
       if (!prev || tahap > prev.tahap) {
         pjMap.set(pj, { aset, tahap });
       }
     }
 
-    // Rangkai nama dari DB users; fallback NIP polos bila NIP tidak ada di
-    // tabel users (mis. belum di-seed).
-    const cariNama = (nip: string): string => {
-      const u = usersData.find((x) => x.nip === nip);
-      if (u?.nama) return u.nama;
-      return `NIP ${nip}`;
-    };
-
     const kartu: KartuPJ[] = [];
     for (const [nip, { aset, tahap }] of pjMap) {
-      const tiketPJ = ewData.find((t) => t.asetId === aset.id && t.assignedTo === nip);
+      const tiketPJ = tiketByAsetPj.get(`${aset.id}::${nip}`);
       const warna =
         tahap === 0 ? "slate" : tahap === 4 ? "emerald" : tahap === 3 ? "amber" : "blue";
       kartu.push({
         nip,
-        nama: cariNama(nip),
+        nama: userNamaByNip.get(nip) ?? `NIP ${nip}`,
         aset: {
           id: aset.id,
           kode: aset.kode,

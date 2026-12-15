@@ -346,8 +346,9 @@ export default function MasterDataBMNPage() {
       <div className="sm:px-2 pt-4 pb-4 border-t sm:border-t-sm sm:border-slate-200">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
             <Input
+              aria-label="Cari aset BMN berdasarkan nama, kode barang, NUP, atau nomor polisi"
               placeholder="Cari nama, kode barang, NUP, atau nomor polisi..."
               className="pl-9"
               value={searchQuery}
@@ -355,6 +356,7 @@ export default function MasterDataBMNPage() {
             />
           </div>
           <Select
+            aria-label="Filter status aset"
             className="sm:w-48"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -490,13 +492,13 @@ export default function MasterDataBMNPage() {
                 return (
                   <div className="flex items-center justify-center gap-1">
                     <Link href={`/bmn/${row.id}`}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Eye className="h-4 w-4" />
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Lihat detail aset ${row.nama}`}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
                     <Link href={`/bmn/${row.id}/edit`}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Pencil className="h-4 w-4" />
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit aset ${row.nama}`}>
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
                     {boleHapus && (
@@ -504,9 +506,10 @@ export default function MasterDataBMNPage() {
                         variant="danger"
                         size="icon"
                         className="h-8 w-8"
+                        aria-label={`Hapus aset ${row.nama}`}
                         onClick={() => handleHapusAset(row)}
                       >
-                        <Trash className="h-4 w-4" />
+                        <Trash className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

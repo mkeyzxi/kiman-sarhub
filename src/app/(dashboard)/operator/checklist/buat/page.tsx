@@ -1134,6 +1134,8 @@ export default function BuatChecklistPage() {
                             </div>
 
                             <Input
+                              aria-label={`Keterangan untuk ${item.label}`}
+                              aria-invalid={Boolean(perluKeterangan)}
                               placeholder={
                                 kondisi && kondisi !== "Baik"
                                   ? "Keterangan wajib diisi (min. 5 karakter)"

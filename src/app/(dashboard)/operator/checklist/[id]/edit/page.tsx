@@ -473,6 +473,8 @@ export default function EditChecklistPage() {
                             </div>
 
                             <Input
+                              aria-label={`Keterangan untuk ${item.label}`}
+                              aria-invalid={perluKeterangan}
                               placeholder={
                                 perluKeterangan
                                   ? "Keterangan wajib diisi (min. 5 karakter)"
@@ -559,6 +561,8 @@ export default function EditChecklistPage() {
                                 </div>
                               </div>
                               <Input
+                                aria-label={`Keterangan untuk ${item.label}`}
+                                aria-invalid={perluKeterangan}
                                 placeholder={
                                   perluKeterangan
                                     ? "Keterangan wajib diisi (min. 5 karakter)"
