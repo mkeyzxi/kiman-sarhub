@@ -40,16 +40,16 @@ create policy siap_sar_media_select on storage.objects
   for select to authenticated
   using (bucket_id = 'siap-sar-media');
 
--- Policy unggah: hanya role operasional/pengelola terautentikasi
+-- Policy unggah: hanya ADMIN_IT, PENGELOLA_BMN, dan OPERATOR_LAPANGAN terautentikasi,
+-- dan wajib di bawah folder UID pengunggah sendiri (`{auth.uid()}/...`) agar user
+-- tidak bisa menyelipkan/menimpa file ke folder milik user lain.
 drop policy if exists siap_sar_media_insert on storage.objects;
 create policy siap_sar_media_insert on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'siap-sar-media'
-    and (
-      (select public.role_jwt()) in ('ADMIN_IT', 'PENGELOLA_BMN', 'OPERATOR_LAPANGAN', 'AKUNTOR')
-      or auth.role() = 'authenticated'
-    )
+    and (select public.role_jwt()) in ('ADMIN_IT', 'PENGELOLA_BMN', 'OPERATOR_LAPANGAN')
+    and name like (select auth.uid())::text || '/%'
   );
 
 -- Policy ubah & hapus: hanya pemilik unggahan atau ADMIN_IT / PENGELOLA_BMN
@@ -58,11 +58,17 @@ create policy siap_sar_media_update on storage.objects
   for update to authenticated
   using (
     bucket_id = 'siap-sar-media'
-    and ((select public.boleh_tulis_aset()) or owner = auth.uid())
+    and ((select public.boleh_tulis_aset()) or owner = (select auth.uid()))
   )
   with check (
     bucket_id = 'siap-sar-media'
-    and ((select public.boleh_tulis_aset()) or owner = auth.uid())
+    and (
+      (select public.boleh_tulis_aset())
+      or (
+        owner = (select auth.uid())
+        and name like (select auth.uid())::text || '/%'
+      )
+    )
   );
 
 drop policy if exists siap_sar_media_delete on storage.objects;
@@ -70,6 +76,6 @@ create policy siap_sar_media_delete on storage.objects
   for delete to authenticated
   using (
     bucket_id = 'siap-sar-media'
-    and ((select public.boleh_tulis_aset()) or owner = auth.uid())
+    and ((select public.boleh_tulis_aset()) or owner = (select auth.uid()))
   );
 

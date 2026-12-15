@@ -48,12 +48,32 @@ export async function uploadFotoBukti(file: File, beritaAcaraId: string): Promis
       return kompresGambarKeDataUrl(file)
     }
 
+    // Ambil auth.uid() agar path memenuhi policy RLS `${userId}/...`
+    let userId: string | undefined
+    try {
+      const userRes = await supa.auth?.getUser?.()
+      userId = userRes?.data?.user?.id
+      if (!userId) {
+        const sessionRes = await supa.auth?.getSession?.()
+        userId = sessionRes?.data?.session?.user?.id
+      }
+    } catch {
+      userId = undefined
+    }
+
+    if (!userId) {
+      console.warn(
+        '[storage-upload] Sesi pengguna tidak ditemukan untuk upload Storage, fallback ke Data URL.',
+      )
+      return kompresGambarKeDataUrl(file)
+    }
+
     const {blob, contentType, ext} = await kompresGambarKeBlob(file)
     const uniqueName =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const objectPath = `berita-acara/${safeId}/${uniqueName}.${ext}`
+    const objectPath = `${userId}/berita-acara/${safeId}/${uniqueName}.${ext}`
 
     const {error} = await storageApi.upload(objectPath, blob, {
       contentType,
