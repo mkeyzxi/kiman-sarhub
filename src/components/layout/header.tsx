@@ -118,6 +118,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
             className="md:hidden"
             onClick={onMenuClick}
             aria-label="Buka menu navigasi"
+            title="Buka menu navigasi"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </Button>
@@ -148,6 +149,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
               className="gap-1.5"
               onClick={() => setQrOpen(true)}
               aria-label="Scan QR Aset"
+              title="Pindai QR Code aset untuk membuka form logbook perjalanan"
             >
               <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
               <span className="hidden sm:inline">Scan QR</span>
@@ -165,6 +167,11 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                 unreadCount > 0
                   ? `Notifikasi (${unreadCount} belum dibaca)`
                   : "Notifikasi"
+              }
+              title={
+                unreadCount > 0
+                  ? `Lihat ${unreadCount} notifikasi belum dibaca`
+                  : "Lihat notifikasi sistem"
               }
               aria-haspopup="true"
               aria-expanded={notifOpen}
@@ -261,6 +268,8 @@ export function Header({ onMenuClick, role }: HeaderProps) {
           {/* Profile */}
           <Link
             href="/profile"
+            aria-label={`Buka halaman profil ${displayName}`}
+            title={`Buka profil akun saya (${displayName})`}
             className="flex items-center gap-3 rounded-lg p-1 transition-colors hover:bg-slate-100"
           >
             <Avatar className="h-9 w-9">

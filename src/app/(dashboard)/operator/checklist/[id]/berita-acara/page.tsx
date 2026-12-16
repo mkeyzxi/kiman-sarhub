@@ -806,7 +806,8 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
                       {previewUrl ? (
                         <img
                           src={previewUrl}
-                          alt={`Bukti ${idx + 1}`}
+                          alt={`Foto bukti pemeriksaan ${namaAset || "aset"} #${idx + 1}`}
+                          title={`Foto bukti pemeriksaan ${namaAset || "aset"} #${idx + 1}`}
                           loading="lazy"
                           decoding="async"
                           className="h-full w-full object-cover"

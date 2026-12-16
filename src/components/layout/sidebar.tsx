@@ -42,7 +42,7 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
         <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg flex items-center justify-center">
           {/* <LifeBuoy className="h-6 w-6 text-white" /> */}
           {/* public\logo-transparant.png */}
-          <Image src="/logo-transparant.png" alt="Logo Siap SAR" width={40} height={40} />
+          <Image src="/logo-transparant.png" alt="Logo Dashboard SIAP SAR BASARNAS Mamuju" width={40} height={40} />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-bold text-slate-800 truncate">Siap SAR</p>
@@ -55,6 +55,7 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
             onClick={onClose}
             className="ml-auto p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors md:hidden"
             aria-label="Tutup menu navigasi"
+            title="Tutup menu navigasi"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -95,6 +96,7 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
                       href={item.href}
                       onClick={onClose}
                       aria-current={isActive ? 'page' : undefined}
+                      title={`Buka halaman ${item.label}`}
                       className={cn(
                         'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                         isActive
@@ -145,6 +147,8 @@ function SidebarContent({role, onClose}: {role: UserRole; onClose?: () => void})
         <button
           type="button"
           disabled={loggingOut}
+          aria-label="Keluar dari sesi aplikasi"
+          title="Akhiri sesi dan keluar ke halaman login"
           onClick={async () => {
             if (loggingOut) return
             setLoggingOut(true)

@@ -1021,8 +1021,9 @@ export default function ChecklistPerawatanPage() {
                       size="icon"
                       className="h-7 w-7"
                       aria-label={`Lihat detail checklist ${row.unit}`}
+                      title={`Lihat detail checklist ${row.unit}`}
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   </Link>
                   {/* Aksi edit — untuk operator/akuntor pemilik checklist,
@@ -1032,6 +1033,7 @@ export default function ChecklistPerawatanPage() {
                       (row.asetId && pjAsetByRow.get(row.asetId) === ses.nip)) && (
                       <Link
                         href={`/operator/checklist/${row.id}/edit`}
+                        title={`Edit checklist ${row.unit}`}
                         className="relative/group/edit"
                       >
                         <Button
@@ -1039,8 +1041,9 @@ export default function ChecklistPerawatanPage() {
                           size="icon"
                           className="h-7 w-7 text-blue-600 hover:bg-blue-50"
                           aria-label={`Edit checklist ${row.unit}`}
+                          title={`Edit checklist ${row.unit}`}
                         >
-                          <PenLine className="h-3.5 w-3.5" />
+                          <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                         {row.pemeriksaId !== ses.nip && row.asetId && (
                           <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-[10px] text-white sm:hover/sm:block group-hover/edit:block">
@@ -1056,13 +1059,14 @@ export default function ChecklistPerawatanPage() {
                       size="icon"
                       className="h-7 w-7 text-red-600 hover:bg-red-50"
                       aria-label={`Hapus checklist ${row.unit}`}
+                      title={`Hapus checklist ${row.unit}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         setPesanGagalHapus(null);
                         setHapusTarget(row);
                       }}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   )}
                 </div>

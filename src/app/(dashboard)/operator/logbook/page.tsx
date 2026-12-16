@@ -520,32 +520,35 @@ export default function LogbookPerjalananPage() {
                       size="icon"
                       className="h-7 w-7"
                       aria-label={`Lihat detail ${row.rute}`}
+                      title={`Lihat detail logbook ${row.rute}`}
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   </Link>
                   {row.status !== "Selesai" && row.status !== "SudahDiedit" && bisaLengkapi(row) && (
-                    <Link href={`/operator/logbook/${row.id}/lengkapi`}>
+                    <Link href={`/operator/logbook/${row.id}/lengkapi`} title={`Lanjutkan pengisian kepulangan ${row.rute}`}>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-amber-600 hover:bg-amber-50"
                         aria-label={`Lanjutkan pengisian ${row.rute}`}
+                        title={`Lanjutkan pengisian kepulangan ${row.rute}`}
                       >
-                        <PencilLine className="h-3.5 w-3.5" />
+                        <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                     </Link>
                   )}
                   {bisaKelola && (
                     <>
-                      <Link href={`/operator/logbook/${row.id}/edit`}>
+                      <Link href={`/operator/logbook/${row.id}/edit`} title={`Edit logbook ${row.rute}`}>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-blue-600 hover:bg-blue-50"
                           aria-label={`Edit logbook ${row.rute}`}
+                          title={`Edit logbook ${row.rute}`}
                         >
-                          <PencilLine className="h-3.5 w-3.5" />
+                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       </Link>
                       <Button
@@ -553,27 +556,29 @@ export default function LogbookPerjalananPage() {
                         size="icon"
                         className="h-7 w-7 text-red-600 hover:bg-red-50"
                         aria-label={`Hapus logbook ${row.rute}`}
+                        title={`Hapus logbook ${row.rute}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setPesanGagalHapus(null);
                           setHapusTarget(row as LogbookPerjalanan);
                         }}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                     </>
                   )}
                   {/* Aksi edit — untuk operator/akuntor pemilik logbook */}
                   {(ses.role === "OPERATOR_LAPANGAN" || ses.role === "AKUNTOR") &&
                     (row.createdBy === ses.nip || row.nahkoda === ses.nama) && (
-                      <Link href={`/operator/logbook/${row.id}/edit`}>
+                      <Link href={`/operator/logbook/${row.id}/edit`} title={`Edit logbook ${row.rute}`}>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-blue-600 hover:bg-blue-50"
                           aria-label={`Edit logbook ${row.rute}`}
+                          title={`Edit logbook ${row.rute}`}
                         >
-                          <PencilLine className="h-3.5 w-3.5" />
+                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       </Link>
                     )}
