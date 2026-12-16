@@ -465,9 +465,9 @@ export default function TiketMaintenancePage() {
                 const boleHapus = peranAktif === "ADMIN_IT" || peranAktif === "PENGELOLA_BMN";
                 return (
                   <div className="flex items-center justify-center gap-1">
-                    <Link href={`/bmn/maintenance/${row.id}`}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Lihat detail tiket ${row.judul}`}>
-                        <Eye className="h-4 w-4" />
+                    <Link href={`/bmn/maintenance/${row.id}`} title={`Lihat detail tiket ${row.judul}`}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Lihat detail tiket ${row.judul}`} title={`Lihat detail tiket ${row.judul}`}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
                     {boleHapus && (
@@ -477,6 +477,7 @@ export default function TiketMaintenancePage() {
                         size="icon"
                         className="h-8 w-8"
                         aria-label={`Hapus tiket ${row.judul}`}
+                        title={`Hapus tiket ${row.judul}`}
                         onClick={() => handleHapusTiket(row)}
                       >
                         <Trash className="h-4 w-4" />

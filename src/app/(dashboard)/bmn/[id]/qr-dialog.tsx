@@ -150,7 +150,8 @@ export default function AsetQrDialog({open, onOpenChange, aset}: AsetQrDialogPro
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
-                alt={`QR Code ${aset.kode}`}
+                alt={`Stiker QR Code aset ${aset.nama} (${aset.kode})`}
+                title={`QR Code stiker untuk ${aset.nama} (${aset.kode})`}
                 className="h-52 w-52 object-contain"
               />
             ) : (

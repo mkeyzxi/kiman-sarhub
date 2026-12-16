@@ -230,7 +230,19 @@ export function DokumenBeritaAcara({
             foto ? (
               <figure className="ba-doc-item" key={idx}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={foto} alt={kendala[idx]?.label ?? `Bukti ${idx + 1}`} />
+                <img
+                  src={foto}
+                  alt={
+                    kendala[idx]?.label
+                      ? `Foto bukti kendala ${kendala[idx].label}`
+                      : `Foto bukti kerusakan ${namaAset || "aset"} #${idx + 1}`
+                  }
+                  title={
+                    kendala[idx]?.label
+                      ? `Foto bukti kendala ${kendala[idx].label}`
+                      : `Foto bukti kerusakan ${namaAset || "aset"} #${idx + 1}`
+                  }
+                />
                 <figcaption>
                   {kendala[idx]?.label ?? `Dokumentasi ${idx + 1}`}
                 </figcaption>

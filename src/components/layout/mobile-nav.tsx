@@ -84,6 +84,7 @@ export function MobileNav({ role }: { role?: UserRole }) {
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
+              title={`Buka halaman ${item.label}`}
               className={cn(
                 "relative flex h-full w-full flex-col items-center justify-center gap-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                 isActive ? "text-primary" : "text-slate-600 hover:text-slate-900"

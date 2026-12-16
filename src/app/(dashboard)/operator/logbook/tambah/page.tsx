@@ -24,13 +24,11 @@ import {
   users as usersMock,
   cariAsetDmUnit,
   cariAsetDariJenisUnit,
-  labelModelAset,
   todayISODate,
   getUserById,
   type FormLogbook,
   type LogbookPerjalanan,
   type Aset,
-  type User,
 } from "@/components/shared/mock-data";
 import { simpanTahapAwal } from "@/components/shared/logbook-store";
 import {
@@ -160,6 +158,13 @@ function sanitizeEndurance(nilai: string): string {
   return `${jam}:${menit}`;
 }
 
+/** Format waktu lokal saat ini menjadi `HH:MM` untuk input type="time". */
+function currentTimeHHMM(now: Date = new Date()): string {
+  const jam = String(now.getHours()).padStart(2, "0");
+  const menit = String(now.getMinutes()).padStart(2, "0");
+  return `${jam}:${menit}`;
+}
+
 const FORM_KOSONG: FormLogbook = {
   tanggal: new Date().toISOString().slice(0, 10),
   jamBerangkat: "",
@@ -200,6 +205,20 @@ export default function TambahLogbookPage() {
   );
   const [errorUmum, setErrorUmum] = useState<string | null>(null);
   const qrScanProcessed = useRef<string | null>(null);
+  const defaultJamSetRef = useRef(false);
+
+  // Isi jam berangkat default ke jam lokal saat logbook dibuka (dijalankan
+  // setelah mount agar bebas hydration mismatch dan tetap bisa dikosongkan).
+  useEffect(() => {
+    if (defaultJamSetRef.current) return;
+    defaultJamSetRef.current = true;
+    const jamSekarang = currentTimeHHMM();
+    queueMicrotask(() => {
+      setFormData((prev) =>
+        prev.jamBerangkat ? prev : { ...prev, jamBerangkat: jamSekarang }
+      );
+    });
+  }, []);
 
   /**
    * Daftar pengguna untuk opsi Select "Pengguna".
@@ -359,11 +378,16 @@ export default function TambahLogbookPage() {
    */
   if (alasanBlokirScan) {
     return (
-      <div className="max-w-3xl space-y-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
         <div className="flex items-center gap-4">
           <Link href="/operator/logbook">
-            <Button variant="ghost" size="icon" aria-label="Kembali">
-              <ArrowLeft className="h-5 w-5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Kembali"
+              title="Kembali ke daftar logbook"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </Button>
           </Link>
           <div>
@@ -515,19 +539,24 @@ export default function TambahLogbookPage() {
     unitOptions.find((u) => u.value === formData.jenisUnit)?.warning ?? null;
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-5 lg:space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
         <Link href="/operator/logbook">
-          <Button variant="ghost" size="icon" aria-label="Kembali">
-            <ArrowLeft className="h-5 w-5" />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Kembali"
+            title="Kembali ke daftar logbook"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Button>
         </Link>
         <div>
-          <h1 className="text-lg font-bold text-slate-800">
+          <h1 className="text-lg font-bold text-slate-800 sm:text-xl">
             Tambah Logbook Perjalanan
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             Tahap 1: catat data keberangkatan armada
           </p>
         </div>
@@ -541,7 +570,7 @@ export default function TambahLogbookPage() {
             Pencatatan dilakukan dua tahap agar tidak perlu mengisi ulang dari
             awal saat armada belum kembali.
           </p>
-          <ol className="ml-4 list-decimal space-y-1">
+          <ol className="ml-4 list-decimal space-y-1 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:space-y-0">
             <li>
               <span className="font-medium">Tahap 1 (halaman ini)</span>, simpan
               data keberangkatan. Endurance awal wajib diisi untuk armada laut.
@@ -570,290 +599,307 @@ export default function TambahLogbookPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5 lg:space-y-6">
         {/* Penanda tahap */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge>Tahap 1 dari 2</Badge>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-slate-600">
             Data keberangkatan. Endurance akhir diisi setelah kembali.
           </span>
         </div>
 
-        {/* Jadwal */}
-        <Card className="p-4">
-          <h2 className="mb-4 text-lg font-semibold text-slate-800">
-            Jadwal Perjalanan
-          </h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field
-              label="Tanggal"
-              htmlFor="tanggal"
-              error={errors.tanggal}
-            >
-              <Input
-                id="tanggal"
-                type="date"
-                max={todayISODate()}
-                value={formData.tanggal}
-                onChange={(e) => setField("tanggal", e.target.value)}
-                className={cn(errors.tanggal && "border-red-300")}
-              />
-            </Field>
-
-            <Field
-              label="Jam Berangkat"
-              htmlFor="jamBerangkat"
-              error={errors.jamBerangkat}
-              hint="Kosongkan bila armada masih menunggu keberangkatan."
-            >
-              <Input
-                id="jamBerangkat"
-                type="time"
-                value={formData.jamBerangkat}
-                onChange={(e) => setField("jamBerangkat", e.target.value)}
-                className={cn(errors.jamBerangkat && "border-red-300")}
-              />
-            </Field>
-          </div>
-        </Card>
-
-        {/* Rute & Tujuan */}
-        <Card className="p-4">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800">
-            <MapPin className="h-5 w-5 text-primary" />
-            Rute &amp; Tujuan
-          </h2>
-          <div className="space-y-4">
-            <Field label="Rute" htmlFor="rute" error={errors.rute}>
-              <Input
-                id="rute"
-                placeholder={rutePlaceholder}
-                value={formData.rute}
-                onChange={(e) => setField("rute", e.target.value)}
-                className={cn(errors.rute && "border-red-300")}
-              />
-            </Field>
-            <Field
-              label="Tujuan Kegiatan"
-              htmlFor="tujuan"
-              error={errors.tujuan}
-            >
-              <Input
-                id="tujuan"
-                placeholder={tujuanPlaceholder}
-                value={formData.tujuan}
-                onChange={(e) => setField("tujuan", e.target.value)}
-                className={cn(errors.tujuan && "border-red-300")}
-              />
-            </Field>
-          </div>
-        </Card>
-
-        {/* Unit & Personel */}
-        <Card className="p-4">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800">
-            <KategoriIcon className="h-5 w-5 text-primary" />
-            Unit &amp; Personel
-          </h2>
-
-          <div className="mb-5">
-            <Label>Kategori Unit</Label>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {kategoriLogbookOptions.map((opt) => {
-                const isActive = formData.kategoriUnit === opt.value;
-                const IconComp = opt.icon;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleKategoriChange(opt.value)}
-                    className={cn(
-                      "flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all",
-                      isActive
-                        ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                    )}
-                  >
-                    <IconComp className="h-4 w-4" />
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-            {errors.kategoriUnit && (
-              <p className="mt-1 text-xs text-red-600">{errors.kategoriUnit}</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Jenis Unit" htmlFor="jenisUnit" error={errors.jenisUnit}>
-              <Select
-                id="jenisUnit"
-                value={formData.jenisUnit}
-                onChange={(e) => setField("jenisUnit", e.target.value)}
-              >
-                {unitOptions.length === 0 && (
-                  <option value="">Tidak ada unit tersedia</option>
-                )}
-                {unitOptions.length > 0 && <option value="">Pilih unit</option>}
-                {unitOptions.map((u) => (
-                  <option
-                    key={u.value}
-                    value={u.value}
-                    disabled={u.disabled}
-                  >
-                    {u.warning ? `⚠ ${u.warning} — ${u.label}` : u.label}
-                  </option>
-                ))}
-              </Select>
-
-              {/* Peringatan tegas untuk unit terpilih yang rusak berat /
-                  sudah dijadwalkan — dilarang dipinjam. */}
-              {warningUnitTerpilih && (
-                <div
-                  role="alert"
-                  className="mt-2 flex items-start gap-2 rounded-lg border border-red-300 bg-red-100 p-3 text-sm font-semibold text-red-800"
-                >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>⚠ {warningUnitTerpilih}</span>
-                </div>
-              )}
-            </Field>
-
-            <Field
-              label={getOperatorLabel()}
-              htmlFor="operator"
-              error={errors.nahkoda}
-            >
-              <Select
-                id="operator"
-                value={formData.nahkoda} 
-                onChange={(e) => setField("nahkoda", e.target.value)}
-              >
-                <option value="" >
-                  Pilih {getOperatorLabel().toLowerCase()}
-                </option>
-                {users
-                  .filter((u) => u.aktif)
-                  .map((u) => (
-                    <option key={u.id} value={u.nama}>
-                      {u.nama}
-                    </option>
-                  ))}
-              </Select>
-            </Field>
-
-            <Field
-              label="Jumlah Personel"
-              htmlFor="jumlahPersonel"
-              error={errors.jumlahPersonel}
-            >
-              <Input
-                id="jumlahPersonel"
-                type="number"
-                min={1}
-                value={formData.jumlahPersonel}
-                onChange={(e) => setField("jumlahPersonel", e.target.value)}
-                className={cn(errors.jumlahPersonel && "border-red-300")}
-              />
-            </Field>
-          </div>
-        </Card>
-
-        {/* Kondisi Armada saat keberangkatan */}
-        <Card className="p-4">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800">
-            <Fuel className="h-5 w-5 text-primary" />
-            Kondisi Saat Berangkat
-          </h2>
-          <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+          {/* Jadwal */}
+          <Card className="p-4 sm:p-5">
+            <h2 className="mb-4 text-lg font-semibold text-slate-800">
+              Jadwal Perjalanan
+            </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field
-                label="BBM Sebelum (%)"
-                htmlFor="bbmSebelum"
-                error={errors.bbmSebelum}
+                label="Tanggal"
+                htmlFor="tanggal"
+                error={errors.tanggal}
               >
                 <Input
-                  id="bbmSebelum"
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder="Contoh: 90"
-                  value={formData.bbmSebelum}
-                  onChange={(e) => setField("bbmSebelum", e.target.value)}
-                  className={cn(errors.bbmSebelum && "border-red-300")}
+                  id="tanggal"
+                  type="date"
+                  max={todayISODate()}
+                  value={formData.tanggal}
+                  onChange={(e) => setField("tanggal", e.target.value)}
+                  className={cn(errors.tanggal && "border-red-300")}
                 />
               </Field>
 
-              {laut ? (
-                <Field
-                  label="Endurance Awal (HH:MM)"
-                  htmlFor="enduranceAwal"
-                  error={errors.enduranceAwal}
-                  hint="Wajib diisi untuk armada laut. Format jam:menit, contoh 80:30."
-                >
-                  <Input
-                    id="enduranceAwal"
-                    inputMode="numeric"
-                    placeholder="Contoh: 80:30"
-                    value={formData.enduranceAwal}
-                    onChange={(e) =>
-                      setField("enduranceAwal", sanitizeEndurance(e.target.value))
-                    }
-                    className={cn(errors.enduranceAwal && "border-red-300")}
-                  />
-                </Field>
-              ) : (
-                <Field
-                  label="Kilometer Awal (KM)"
-                  htmlFor="kmSebelum"
-                  error={errors.kmSebelum}
-                >
-                  <Input
-                    id="kmSebelum"
-                    type="number"
-                    min={0}
-                    placeholder="Contoh: 45230"
-                    value={formData.kmSebelum}
-                    onChange={(e) => setField("kmSebelum", e.target.value)}
-                    className={cn(errors.kmSebelum && "border-red-300")}
-                  />
-                </Field>
+              <Field
+                label="Jam Berangkat"
+                htmlFor="jamBerangkat"
+                error={errors.jamBerangkat}
+                hint="Kosongkan bila armada masih menunggu keberangkatan."
+              >
+                <Input
+                  id="jamBerangkat"
+                  type="time"
+                  value={formData.jamBerangkat}
+                  onChange={(e) => setField("jamBerangkat", e.target.value)}
+                  className={cn(errors.jamBerangkat && "border-red-300")}
+                />
+              </Field>
+            </div>
+          </Card>
+
+          {/* Rute & Tujuan */}
+          <Card className="p-4 sm:p-5">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800">
+              <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
+              Rute &amp; Tujuan
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <Field label="Rute" htmlFor="rute" error={errors.rute}>
+                <Input
+                  id="rute"
+                  placeholder={rutePlaceholder}
+                  value={formData.rute}
+                  onChange={(e) => setField("rute", e.target.value)}
+                  className={cn(errors.rute && "border-red-300")}
+                />
+              </Field>
+              <Field
+                label="Tujuan Kegiatan"
+                htmlFor="tujuan"
+                error={errors.tujuan}
+              >
+                <Input
+                  id="tujuan"
+                  placeholder={tujuanPlaceholder}
+                  value={formData.tujuan}
+                  onChange={(e) => setField("tujuan", e.target.value)}
+                  className={cn(errors.tujuan && "border-red-300")}
+                />
+              </Field>
+            </div>
+          </Card>
+
+          {/* Unit & Personel */}
+          <Card className="p-4 sm:p-5 lg:col-span-2">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800">
+              <KategoriIcon className="h-5 w-5 text-primary" aria-hidden="true" />
+              Unit &amp; Personel
+            </h2>
+
+            <div className="mb-5">
+              <Label>Kategori Unit</Label>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {kategoriLogbookOptions.map((opt) => {
+                  const isActive = formData.kategoriUnit === opt.value;
+                  const IconComp = opt.icon;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleKategoriChange(opt.value)}
+                      className={cn(
+                        "flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all",
+                        isActive
+                          ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                      )}
+                    >
+                      <IconComp className="h-4 w-4" aria-hidden="true" />
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.kategoriUnit && (
+                <p className="mt-1 text-xs text-red-600">{errors.kategoriUnit}</p>
               )}
             </div>
 
-            <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-              {laut
-                ? "Endurance akhir, jam kembali, dan BBM sesudah diisi pada tahap 2 setelah armada kembali."
-                : "Kilometer akhir, jam kembali, dan BBM sesudah diisi pada tahap 2 setelah kendaraan kembali."}
-            </p>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <Field label="Jenis Unit" htmlFor="jenisUnit" error={errors.jenisUnit}>
+                  <Select
+                    id="jenisUnit"
+                    value={formData.jenisUnit}
+                    onChange={(e) => setField("jenisUnit", e.target.value)}
+                  >
+                    {unitOptions.length === 0 && (
+                      <option value="">Tidak ada unit tersedia</option>
+                    )}
+                    {unitOptions.length > 0 && <option value="">Pilih unit</option>}
+                    {unitOptions.map((u) => (
+                      <option
+                        key={u.value}
+                        value={u.value}
+                        disabled={u.disabled}
+                      >
+                        {u.warning ? `⚠ ${u.warning} — ${u.label}` : u.label}
+                      </option>
+                    ))}
+                  </Select>
 
-            <Field label="Catatan" htmlFor="catatan">
-              <Textarea
-                id="catatan"
-                rows={4}
-                placeholder={catatanPlaceholder}
-                value={formData.catatan}
-                onChange={(e) => setField("catatan", e.target.value)}
-              />
-            </Field>
-          </div>
-        </Card>
+                  {/* Peringatan tegas untuk unit terpilih yang rusak berat /
+                      sudah dijadwalkan — dilarang dipinjam. */}
+                  {warningUnitTerpilih && (
+                    <div
+                      role="alert"
+                      className="mt-2 flex items-start gap-2 rounded-lg border border-red-300 bg-red-100 p-3 text-sm font-semibold text-red-800"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>⚠ {warningUnitTerpilih}</span>
+                    </div>
+                  )}
+                </Field>
+              </div>
+
+              <div className="lg:col-span-4">
+                <Field
+                  label={getOperatorLabel()}
+                  htmlFor="operator"
+                  error={errors.nahkoda}
+                >
+                  <Select
+                    id="operator"
+                    value={formData.nahkoda}
+                    onChange={(e) => setField("nahkoda", e.target.value)}
+                  >
+                    <option value="">
+                      Pilih {getOperatorLabel().toLowerCase()}
+                    </option>
+                    {users
+                      .filter((u) => u.aktif)
+                      .map((u) => (
+                        <option key={u.id} value={u.nama}>
+                          {u.nama}
+                        </option>
+                      ))}
+                  </Select>
+                </Field>
+              </div>
+
+              <div className="lg:col-span-3">
+                <Field
+                  label="Jumlah Personel"
+                  htmlFor="jumlahPersonel"
+                  error={errors.jumlahPersonel}
+                >
+                  <Input
+                    id="jumlahPersonel"
+                    type="number"
+                    min={1}
+                    value={formData.jumlahPersonel}
+                    onChange={(e) => setField("jumlahPersonel", e.target.value)}
+                    className={cn(errors.jumlahPersonel && "border-red-300")}
+                  />
+                </Field>
+              </div>
+            </div>
+          </Card>
+
+          {/* Kondisi Armada saat keberangkatan */}
+          <Card className="p-4 sm:p-5 lg:col-span-2">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800">
+              <Fuel className="h-5 w-5 text-primary" aria-hidden="true" />
+              Kondisi Saat Berangkat
+            </h2>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+              <div className="space-y-4 lg:col-span-6">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <Field
+                    label="BBM Sebelum (%)"
+                    htmlFor="bbmSebelum"
+                    error={errors.bbmSebelum}
+                  >
+                    <Input
+                      id="bbmSebelum"
+                      type="number"
+                      min={0}
+                      max={100}
+                      placeholder="Contoh: 90"
+                      value={formData.bbmSebelum}
+                      onChange={(e) => setField("bbmSebelum", e.target.value)}
+                      className={cn(errors.bbmSebelum && "border-red-300")}
+                    />
+                  </Field>
+
+                  {laut ? (
+                    <Field
+                      label="Endurance Awal (HH:MM)"
+                      htmlFor="enduranceAwal"
+                      error={errors.enduranceAwal}
+                      hint="Wajib diisi untuk armada laut. Format jam:menit, contoh 80:30."
+                    >
+                      <Input
+                        id="enduranceAwal"
+                        inputMode="numeric"
+                        placeholder="Contoh: 80:30"
+                        value={formData.enduranceAwal}
+                        onChange={(e) =>
+                          setField("enduranceAwal", sanitizeEndurance(e.target.value))
+                        }
+                        className={cn(errors.enduranceAwal && "border-red-300")}
+                      />
+                    </Field>
+                  ) : (
+                    <Field
+                      label="Kilometer Awal (KM)"
+                      htmlFor="kmSebelum"
+                      error={errors.kmSebelum}
+                    >
+                      <Input
+                        id="kmSebelum"
+                        type="number"
+                        min={0}
+                        placeholder="Contoh: 45230"
+                        value={formData.kmSebelum}
+                        onChange={(e) => setField("kmSebelum", e.target.value)}
+                        className={cn(errors.kmSebelum && "border-red-300")}
+                      />
+                    </Field>
+                  )}
+                </div>
+
+                <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                  {laut
+                    ? "Endurance akhir, jam kembali, dan BBM sesudah diisi pada tahap 2 setelah armada kembali."
+                    : "Kilometer akhir, jam kembali, dan BBM sesudah diisi pada tahap 2 setelah kendaraan kembali."}
+                </p>
+              </div>
+
+              <div className="lg:col-span-6">
+                <Field label="Catatan" htmlFor="catatan">
+                  <Textarea
+                    id="catatan"
+                    rows={4}
+                    placeholder={catatanPlaceholder}
+                    value={formData.catatan}
+                    onChange={(e) => setField("catatan", e.target.value)}
+                    className="lg:min-h-[124px]"
+                  />
+                </Field>
+              </div>
+            </div>
+          </Card>
+        </div>
 
         {/* Actions */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-500">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-slate-600">
             Setelah disimpan, catatan dapat dibuka kembali kapan saja untuk
             melengkapi data kepulangan.
           </p>
           <div className="flex items-center justify-end gap-3">
             <Link href="/operator/logbook">
-              <Button variant="outline" type="button">
+              <Button
+                variant="outline"
+                type="button"
+                title="Batal dan kembali ke daftar logbook"
+              >
                 Batal
               </Button>
             </Link>
-            <Button type="submit">
-              <Save className="h-4 w-4" />
+            <Button type="submit" title="Simpan data awal keberangkatan armada">
+              <Save className="h-4 w-4" aria-hidden="true" />
               Simpan Data Awal
             </Button>
           </div>

@@ -425,8 +425,8 @@ export default function DaftarBeritaAcaraPage() {
                 const boleHapus = userRole === "ADMIN_IT" || userRole === "PENGELOLA_BMN";
                 return (
                   <div className="flex items-center justify-end gap-2">
-                    <Link href={`/bmn/berita-acara/${ba.id}`}>
-                      <Button variant="outline" size="sm">
+                    <Link href={`/bmn/berita-acara/${ba.id}`} title={`Kelola berita acara ${ba.namaAset}`}>
+                      <Button variant="outline" size="sm" aria-label={`Kelola berita acara ${ba.namaAset}`} title={`Kelola berita acara ${ba.namaAset}`}>
                         Kelola
                       </Button>
                     </Link>
@@ -435,9 +435,10 @@ export default function DaftarBeritaAcaraPage() {
                         variant="danger"
                         size="sm"
                         aria-label={`Hapus ${ba.namaAset}`}
+                        title={`Hapus berita acara ${ba.namaAset}`}
                         onClick={() => handleHapusBeritaAcara(ba)}
                       >
-                        <Trash className="h-3.5 w-3.5" />
+                        <Trash className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

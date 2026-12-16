@@ -141,14 +141,23 @@ export default function DetailAsetPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setShowQr(true)}>
-            <QrCode className="h-4 w-4" />
+          <Button
+            variant="outline"
+            onClick={() => setShowQr(true)}
+            aria-label={`Cetak stiker QR Code untuk ${aset.nama}`}
+            title={`Cetak stiker QR Code aset ${aset.nama}`}
+          >
+            <QrCode className="h-4 w-4" aria-hidden="true" />
             Cetak QR Code
           </Button>
           {bolehKelola && (
-            <Link href={`/bmn/${aset.id}/edit`}>
-              <Button variant="outline">
-                <Pencil className="h-4 w-4" />
+            <Link href={`/bmn/${aset.id}/edit`} title={`Edit data aset ${aset.nama}`}>
+              <Button
+                variant="outline"
+                aria-label={`Edit data aset ${aset.nama}`}
+                title={`Edit data aset ${aset.nama}`}
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
                 Edit
               </Button>
             </Link>

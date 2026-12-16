@@ -491,13 +491,13 @@ export default function MasterDataBMNPage() {
                   row.status !== "Dihapus";
                 return (
                   <div className="flex items-center justify-center gap-1">
-                    <Link href={`/bmn/${row.id}`}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Lihat detail aset ${row.nama}`}>
+                    <Link href={`/bmn/${row.id}`} title={`Lihat detail aset ${row.nama}`}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Lihat detail aset ${row.nama}`} title={`Lihat detail aset ${row.nama}`}>
                         <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
-                    <Link href={`/bmn/${row.id}/edit`}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit aset ${row.nama}`}>
+                    <Link href={`/bmn/${row.id}/edit`} title={`Edit data aset ${row.nama}`}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit aset ${row.nama}`} title={`Edit data aset ${row.nama}`}>
                         <Pencil className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
@@ -507,6 +507,7 @@ export default function MasterDataBMNPage() {
                         size="icon"
                         className="h-8 w-8"
                         aria-label={`Hapus aset ${row.nama}`}
+                        title={`Hapus aset ${row.nama}`}
                         onClick={() => handleHapusAset(row)}
                       >
                         <Trash className="h-4 w-4" aria-hidden="true" />

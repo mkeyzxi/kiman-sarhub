@@ -12,11 +12,34 @@ const inter = Inter({
 
 /** URL publik situs — dipakai untuk membangun URL absolut Open Graph. */
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  process.env.NEXT_PUBLIC_URL_QRCODE ??
+  "http://localhost:3000";
 
 const JUDUL_SITUS = "Dashboard SIAP SAR";
 const DESKRIPSI_SITUS =
   "Sistem Informasi Aset Terpadu — Kantor Pencarian dan Pertolongan Kelas B Mamuju. Kelola logbook perjalanan, checklist harian, berita acara, dan maintenance aset BMN dalam satu dashboard.";
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "GovernmentOrganization",
+      name: "Kantor Pencarian dan Pertolongan (BASARNAS) Kelas B Mamuju",
+      url: siteUrl,
+      logo: `${siteUrl}/Logo_Basarnas.png`,
+    },
+    {
+      "@type": "WebApplication",
+      name: "Dashboard SIAP SAR",
+      applicationCategory: "GovernmentApplication",
+      operatingSystem: "Web",
+      inLanguage: "id-ID",
+      description: DESKRIPSI_SITUS,
+      url: siteUrl,
+    },
+  ],
+};
 
 // Metadata lengkap situs. Tag icon/og:image/twitter:image otomatis dari
 // file konvensi: favicon.ico, icon.png, apple-icon.png, opengraph-image.tsx
@@ -44,6 +67,9 @@ export const metadata: Metadata = {
     "SIAP SAR",
   ],
   manifest: "/manifest.webmanifest",
+  alternates: {
+    canonical: "/",
+  },
   robots: {
     index: false,
     follow: false,
@@ -82,6 +108,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id" className={`${inter.variable} h-full antialiased`}>
       <body className="h-full font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        />
         <PwaRegister />
         {children}
       </body>

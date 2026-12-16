@@ -362,10 +362,12 @@ export default function LogAktivitasPage() {
               render: (row: LogEnriched) => (
                 <Link
                   href={`/admin/log-aktivitas/${row.id}`}
+                  aria-label={`Lihat detail log aktivitas ${row.aksi} pada ${row.target}`}
+                  title={`Lihat detail log ${row.aksi} — ${row.target}`}
                   className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
                 >
                   Detail
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               ),
               headClassName: "text-right",

@@ -316,10 +316,12 @@ export default function PenggunaPage() {
               render: (row) => (
                 <Link
                   href={`/admin/pengguna/${row.id}`}
+                  aria-label={`Lihat detail pengguna ${row.nama}`}
+                  title={`Lihat detail akun ${row.nama}`}
                   className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
                 >
                   Detail
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               ),
               headClassName: "text-right",

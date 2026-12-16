@@ -769,8 +769,8 @@ export default function BeritaAcaraPimpinanPage() {
                   header: "Aksi",
                   render: (ba) => (
                     <div className="flex items-center justify-end gap-2">
-                      <Link href={`/pimpinan/berita-acara/${ba.id}`}>
-                        <Button variant="outline" size="sm">
+                      <Link href={`/pimpinan/berita-acara/${ba.id}`} title={`Tinjau detail berita acara ${ba.namaAset}`}>
+                        <Button variant="outline" size="sm" aria-label={`Lihat detail berita acara ${ba.namaAset}`} title={`Tinjau detail berita acara ${ba.namaAset}`}>
                           Lihat Detail
                         </Button>
                       </Link>
@@ -779,9 +779,10 @@ export default function BeritaAcaraPimpinanPage() {
                           variant="danger"
                           size="sm"
                           aria-label={`Hapus ${ba.namaAset}`}
+                          title={`Hapus berita acara ${ba.namaAset}`}
                           onClick={() => handleHapusBeritaAcara(ba)}
                         >
-                          <Trash className="h-3.5 w-3.5" />
+                          <Trash className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                     </div>

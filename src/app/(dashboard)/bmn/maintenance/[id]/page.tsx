@@ -378,7 +378,8 @@ export default function DetailTiketPage() {
                       <img
                         key={idx}
                         src={foto}
-                        alt={`Bukti ${idx + 1}`}
+                        alt={`Foto bukti kerusakan ${aset?.nama ?? ticket.judul} #${idx + 1}`}
+                        title={`Foto bukti kerusakan ${aset?.nama ?? ticket.judul} #${idx + 1}`}
                         loading="lazy"
                         decoding="async"
                         className="h-24 w-full rounded-lg border border-slate-200 object-cover"

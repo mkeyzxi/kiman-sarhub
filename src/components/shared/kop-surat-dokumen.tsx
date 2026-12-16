@@ -18,7 +18,7 @@ export function KopSuratDokumen() {
         <img
           className="ba-kop-logo"
           src="/Logo_Basarnas.png"
-          alt="Logo BASARNAS"
+          alt="Logo resmi BASARNAS — Badan Nasional Pencarian dan Pertolongan"
         />
         <div className="ba-kop-brand-name">BASARNAS</div>
       </div>
