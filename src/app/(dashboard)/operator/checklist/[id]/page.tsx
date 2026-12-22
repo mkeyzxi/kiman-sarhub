@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import RincianItemTable from "./rincian-item-table";
 import TombolBeritaAcara from "./tombol-berita-acara";
 import { useChecklistsCombined } from "@/components/shared/checklist-store";
@@ -28,7 +28,6 @@ import { kembalikanAsetBaik, serahkanKerusakanAset } from "@/components/shared/d
 import { DataLoading, DataError } from "@/components/shared/data-state";
 import {
   checklistTemplates,
-  formatTanggal,
   getUserById,
 } from "@/components/shared/mock-data";
 import {

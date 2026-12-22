@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { INACTIVE_ACCOUNT_MESSAGE } from "@/lib/auth";
@@ -22,7 +22,6 @@ import { notifyLocalStorageChange } from "@/lib/use-local-storage";
  */
 export function AccountStatusGuard() {
   const router = useRouter();
-  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;

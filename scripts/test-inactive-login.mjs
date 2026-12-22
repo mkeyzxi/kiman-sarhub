@@ -25,7 +25,6 @@ const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 const NIP = "1111111111111111";
-const EMAIL = `${NIP}@basarnas.ac.id`;
 
 // Simulasi loginWithNip() — sama persis logikanya di src/lib/auth.ts
 async function loginWithNipSim(nip, password) {

@@ -22,26 +22,20 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
-
-  // Initialize from localStorage or system preference
-  useEffect(() => {
+  // Lazy initializer: read stored theme on client (SSR stays "light" to
+  // avoid hydration mismatch; the inline <script> in layout.tsx already
+  // applies the class before React hydrates).
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === "undefined") return "light";
     const stored = localStorage.getItem("app-theme") as Theme | null;
-    if (stored === "light" || stored === "dark") {
-      setTheme(stored);
-    } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      setTheme(prefersDark ? "dark" : "light");
-    }
-    setMounted(true);
-  }, []);
+    if (stored === "light" || stored === "dark") return stored;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
 
-  // Apply theme to document
+  // Apply theme to document — runs on every theme change and on mount.
   useEffect(() => {
-    if (!mounted) return;
     applyThemeClass(theme);
-  }, [theme, mounted]);
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {

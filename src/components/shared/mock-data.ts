@@ -6,7 +6,6 @@
 import {
   BAGIAN_TEMPLATE,
   KETERANGAN_SERVICE_DEFAULT,
-  NUP_MAX_DIGIT,
   cariAsetDariJenisUnit,
   hitungReadinessStats,
   nupTampil,

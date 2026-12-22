@@ -375,6 +375,7 @@ export default function DetailTiketPage() {
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {fotoBuktiUrls.map((foto, idx) =>
                     foto ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         key={idx}
                         src={foto}

@@ -116,7 +116,12 @@ export function DokumenBeritaAcara({
   kendala,
   butirAnalisa,
   fotoBukti,
+  // pengajuNama & pengajuJabatan: dipertahankan di props untuk kompatibilitas
+  // API, tetapi tidak lagi dirender — blok tanda tangan kiri memakai data
+  // statis (Kepala Subseksi).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   pengajuNama,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   pengajuJabatan,
   pelaporNama,
   pelaporJabatan,

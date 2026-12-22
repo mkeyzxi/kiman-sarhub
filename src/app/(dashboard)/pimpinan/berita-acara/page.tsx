@@ -799,9 +799,13 @@ export default function BeritaAcaraPimpinanPage() {
                 totalPages={pagination.totalPages}
                 totalItems={alurAktifTerfilter.length}
                 pageSize={pagination.pageSize}
-                onPageChange={pagination.goToPage} startItem={0} endItem={0} hasPrevious={false} hasNext={false} onPageSizeChange={function (size: number): void {
-                  throw new Error("Function not implemented.");
-                } }            />
+                onPageChange={pagination.goToPage}
+                startItem={0}
+                endItem={0}
+                hasPrevious={false}
+                hasNext={false}
+                onPageSizeChange={pagination.setPageSize}
+              />
           </>
         )}
       </div>

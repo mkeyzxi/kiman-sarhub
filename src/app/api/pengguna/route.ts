@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import type { Database } from "@/types/supabase";
 import { getAuthenticatedUser } from "@/lib/supabase-server";
-import { logCreateServer, logDeleteServer, logUpdateServer, nipDariUser } from "@/lib/activity-logger-server";
+import { logCreateServer, nipDariUser } from "@/lib/activity-logger-server";
 
 // Server-side Supabase client dengan service_role key (bypass RLS).
 // Dibuat lazily — modul harus aman dievaluasi oleh worker build (env tidak

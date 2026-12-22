@@ -49,7 +49,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { nama, nip, email } = body;
+    const { nama, email } = body;
 
     // Peringatan: NIP = identitas login, tidak boleh diubah user sendiri
     // (hanya Admin IT). Jika user mencoba mengirim NIP, diabaikan.

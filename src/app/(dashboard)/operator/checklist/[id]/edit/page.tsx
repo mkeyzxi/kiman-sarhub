@@ -5,19 +5,17 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  ClipboardCheck,
   CheckCircle2,
   AlertTriangle,
   Plus,
   Trash2,
   Save,
   PencilLine,
-  FileText,
   Loader2,
   ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Label, Textarea } from "@/components/ui/input";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -25,11 +23,9 @@ import {
   getKategoriTemplate,
   type KondisiHasil,
   type ItemHasilPengecekan,
-  type ChecklistHarian,
 } from "@/components/shared/mock-data";
 import {
   useChecklistsCombined,
-  ambilChecklistDariDb,
   updateChecklistDraft,
 } from "@/components/shared/checklist-store";
 import { useSesiUser } from "@/components/shared/use-session";
@@ -99,7 +95,9 @@ export default function EditChecklistPage() {
   const [itemChecked, setItemChecked] = useState(0);
   const [items, setItems] = useState<ItemHasilPengecekan[]>([]);
   const [catatan, setCatatan] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // `errors` dipakai sebagai state validasi (di-set via setErrors, tapi
+  // tidak lagi dirender — errorUmum dipakai untuk display).
+  const [, setErrors] = useState<Record<string, string>>({});
   const [errorUmum, setErrorUmum] = useState<string | null>(null);
   const [menyimpan, setMenyimpan] = useState(false);
   const [sukses, setSukses] = useState(false);
@@ -114,6 +112,7 @@ export default function EditChecklistPage() {
     if (!tpl) return false;
     return tpl.items.some((i) => i.label === label);
   };
+  void labelDalamTemplate; // retained for future use; currently unused in render
 
   // Prefill form dari data checklist (sekali saja, setelah data siap).
   const prefillDone = useRef(false);

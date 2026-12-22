@@ -1,6 +1,6 @@
 /**
  * Screenshot halaman Berita Acara (Chrome headless via CDP).
- * Jalankan: node scripts/screenshot-ba.mjs [width] [out.png]
+ * Jalankan: node scripts/screenshot-ba.mjs [out.png] [path] [full]
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -11,10 +11,9 @@ const BASE = "http://localhost:3000";
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const PORT = 9377;
 
-const width = Number(process.argv[2] ?? 1280);
-const out = process.argv[3] ?? "shot-ba.png";
-const path = process.argv[4] ?? "/operator/checklist/arm-001/berita-acara";
-const fullPage = process.argv[5] === "full";
+const out = process.argv[2] ?? "shot-ba.png";
+const path = process.argv[3] ?? "/operator/checklist/arm-001/berita-acara";
+const fullPage = process.argv[4] === "full";
 
 const profileDir = mkdtempSync(join(tmpdir(), "cdp-shot-"));
 const chrome = spawn(CHROME, [

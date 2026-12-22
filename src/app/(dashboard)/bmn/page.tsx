@@ -27,7 +27,7 @@ import { Card } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
 import { useAsets, useLogbooks } from "@/components/shared/use-supabase-data";
-import { DataError, DataEmpty } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
 import { BmnPageSkeleton } from "@/components/shared/skeletons/bmn";
 import { hapusAset } from "@/components/shared/db-writes";
 import { useSesiUser } from "@/components/shared/use-session";
