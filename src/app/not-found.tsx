@@ -21,22 +21,22 @@ export default function NotFound() {
   const router = useRouter();
 
   return (
-    <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#FAFAFA] p-6 font-sans antialiased text-slate-700">
+    <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#FAFAFA] p-6 font-sans antialiased text-slate-700 dark:bg-slate-900 dark:text-slate-300">
       {/* Dekorasi latar */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-10 left-10 size-96 rounded-full bg-orange-200/40 opacity-70 blur-[80px]"
+        className="pointer-events-none absolute top-10 left-10 size-96 rounded-full bg-orange-200/40 opacity-70 blur-[80px] dark:bg-orange-500/10"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute right-10 bottom-10 size-96 rounded-full bg-rose-200/40 opacity-70 blur-[80px]"
+        className="pointer-events-none absolute right-10 bottom-10 size-96 rounded-full bg-rose-200/40 opacity-70 blur-[80px] dark:bg-rose-500/10"
       />
 
       {/* Area konten inti */}
       <div className="relative z-10 flex w-full max-w-2xl flex-col items-center text-center">
         {/* Angka 404 dengan ikon di tengah */}
         <div className="relative flex w-full items-center justify-center" aria-hidden="true">
-          <p className="select-none bg-linear-to-br from-slate-200 to-slate-300/40 bg-clip-text text-[12rem] leading-none font-black tracking-tighter text-transparent drop-shadow-sm md:text-[18rem]">
+          <p className="select-none bg-linear-to-br from-slate-200 to-slate-300/40 bg-clip-text text-[12rem] leading-none font-black tracking-tighter text-transparent drop-shadow-sm md:text-[18rem] dark:from-slate-700 dark:to-slate-800/40">
             404
           </p>
 
@@ -49,10 +49,10 @@ export default function NotFound() {
 
         {/* Judul & pesan */}
         <div className="-mt-8 z-10 mb-10 md:-mt-16">
-          <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-slate-800 drop-shadow-sm md:text-5xl">
+          <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-slate-800 drop-shadow-sm md:text-5xl dark:text-slate-100">
             Kehilangan Jejak?
           </h1>
-          <p className="mx-auto max-w-md text-base leading-relaxed text-slate-600 md:text-lg">
+          <p className="mx-auto max-w-md text-base leading-relaxed text-slate-600 md:text-lg dark:text-slate-400">
             Halaman yang Anda cari tidak ditemukan. Mungkin tautannya salah,
             atau halaman tersebut sudah dipindahkan.
           </p>
@@ -71,7 +71,7 @@ export default function NotFound() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="group inline-flex items-center justify-center gap-3 rounded-full border-2 border-slate-200 bg-white/80 px-8 py-4 text-base font-semibold text-slate-700 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-md hover:border-slate-300 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
+            className="group inline-flex items-center justify-center gap-3 rounded-full border-2 border-slate-200 bg-white/80 px-8 py-4 text-base font-semibold text-slate-700 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-md hover:border-slate-300 focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:border-slate-500"
           >
             <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
             <span>Kembali</span>
@@ -79,7 +79,7 @@ export default function NotFound() {
         </div>
 
         {/* Bantuan */}
-        <div className="mt-16 flex items-center justify-center gap-2 text-sm text-slate-600">
+        <div className="mt-16 flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
           <Compass className="size-4" aria-hidden="true" />
           <span>
             Tidak menemukan yang dicari?{" "}

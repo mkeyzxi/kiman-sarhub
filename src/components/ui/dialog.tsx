@@ -169,7 +169,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           aria-describedby={descriptionId}
           tabIndex={-1}
           className={cn(
-            "relative z-50 w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-lg animate-in fade-in-0 zoom-in-95 duration-200 focus:outline-none",
+            "relative z-50 w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-lg animate-in fade-in-0 zoom-in-95 duration-200 focus:outline-none dark:border-slate-700 dark:bg-slate-800",
             className
           )}
           {...props}
@@ -178,7 +178,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           <button
             type="button"
             aria-label="Tutup dialog"
-            className="absolute right-4 top-4 rounded-lg p-1 text-slate-600 opacity-80 transition-opacity hover:opacity-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="absolute right-4 top-4 rounded-lg p-1 text-slate-600 opacity-80 transition-opacity hover:opacity-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-300 dark:hover:text-slate-100"
             onClick={() => setOpen(false)}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -213,7 +213,7 @@ const DialogTitle = React.forwardRef<
       ref={ref}
       id={id ?? titleId}
       className={cn(
-        "text-lg font-semibold leading-none tracking-tight text-slate-800",
+        "text-lg font-semibold leading-none tracking-tight text-slate-800 dark:text-slate-100",
         className
       )}
       {...props}
@@ -231,7 +231,7 @@ const DialogDescription = React.forwardRef<
     <p
       ref={ref}
       id={id ?? descriptionId}
-      className={cn("text-sm text-slate-600", className)}
+      className={cn("text-sm text-slate-600 dark:text-slate-400", className)}
       {...props}
     />
   );

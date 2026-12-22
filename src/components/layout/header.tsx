@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Bell, CheckCheck, Menu, QrCode, Search } from "lucide-react";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { roleLabels } from "@/config/navigation";
@@ -109,7 +110,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
 
   return (
     <>
-      <header className="h-14 md:h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 md:px-6 sticky top-0 z-20 shrink-0 print:hidden">
+      <header className="h-14 md:h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 md:px-6 sticky top-0 z-20 shrink-0 print:hidden dark:bg-slate-900 dark:border-slate-700">
         {/* Left: hamburger for mobile */}
         <div className="flex items-center gap-3">
           <Button
@@ -134,7 +135,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                 type="search"
                 aria-label="Cari aset atau tiket"
                 placeholder="Cari aset, tiket..."
-                className="w-64 h-9 pl-9 pr-4 rounded-full bg-slate-100 text-sm text-slate-700 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-white border border-transparent focus:border-primary/40 transition-all"
+                className="w-64 h-9 pl-9 pr-4 rounded-full bg-slate-100 text-sm text-slate-700 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-white border border-transparent focus:border-primary/40 transition-all dark:bg-slate-800 dark:text-slate-300 dark:placeholder:text-slate-400 dark:focus:bg-slate-700 dark:border-slate-700"
               />
             </div>
           </div>
@@ -177,7 +178,7 @@ export function Header({ onMenuClick, role }: HeaderProps) {
               aria-expanded={notifOpen}
               aria-controls="header-notifications-panel"
             >
-              <Bell className="h-5 w-5 text-slate-600" aria-hidden="true" />
+              <Bell className="h-5 w-5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
               {unreadCount > 0 && (
                 <span
                   aria-hidden="true"
@@ -193,14 +194,14 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                 id="header-notifications-panel"
                 role="region"
                 aria-label="Daftar Notifikasi"
-                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white shadow-lg z-50"
+                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white shadow-lg z-50 dark:border-slate-700 dark:bg-slate-800"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-700">
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                       Notifikasi
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
                       {unreadCount > 0
                         ? `${unreadCount} belum dibaca`
                         : "Semua sudah dibaca"}
@@ -219,9 +220,9 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                   )}
                 </div>
 
-                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
                   {notifications.length === 0 ? (
-                    <p className="px-4 py-6 text-center text-xs text-slate-500">
+                    <p className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                       Belum ada notifikasi.
                     </p>
                   ) : (
@@ -231,27 +232,27 @@ export function Header({ onMenuClick, role }: HeaderProps) {
                         type="button"
                         onClick={() => handleMarkOne(notif.id, notif.dibaca)}
                         className={cn(
-                          "w-full px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
-                          !notif.dibaca && "bg-primary/5"
+                          "w-full px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary dark:hover:bg-slate-700/50",
+                          !notif.dibaca && "bg-primary/5 dark:bg-orange-500/10"
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs font-semibold text-slate-800">
+                          <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                             {notif.judul}
                           </p>
                           {!notif.dibaca && (
                             <span
-                              className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"
+                              className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary dark:bg-orange-400"
                               aria-label="Belum dibaca"
                             />
                           )}
                         </div>
                         {notif.pesan && (
-                          <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                          <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
                             {notif.pesan}
                           </p>
                         )}
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                           {formatTanggal(notif.tanggal)}
                         </p>
                       </button>
@@ -263,23 +264,26 @@ export function Header({ onMenuClick, role }: HeaderProps) {
           </div>
 
           {/* Divider */}
-          <div className="w-px h-8 bg-slate-200 hidden sm:block" />
+          <div className="w-px h-8 bg-slate-200 dark:bg-slate-700 hidden sm:block" />
+
+          {/* Theme toggle */}
+          <ThemeToggle />
 
           {/* Profile */}
           <Link
             href="/profile"
             aria-label={`Buka halaman profil ${displayName}`}
             title={`Buka profil akun saya (${displayName})`}
-            className="flex items-center gap-3 rounded-lg p-1 transition-colors hover:bg-slate-100"
+            className="flex items-center gap-3 rounded-lg p-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Avatar className="h-9 w-9">
-              <AvatarFallback className="bg-primary-light text-primary text-xs font-semibold">
+              <AvatarFallback className="bg-primary-light text-primary text-xs font-semibold dark:bg-slate-800 dark:text-orange-400">
                 {displayInitials}
               </AvatarFallback>
             </Avatar>
             <div className="hidden sm:block">
-              <p className="text-sm font-medium text-slate-800">{displayName}</p>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{displayName}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {displayRole || "Kepala Kantor"}
               </p>
             </div>

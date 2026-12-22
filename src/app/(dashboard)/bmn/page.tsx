@@ -2,7 +2,20 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Plus, Search, Eye, Pencil, Package, ShieldCheck, Users, Wrench, Trash } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Eye,
+  Pencil,
+  Package,
+  ShieldCheck,
+  Users,
+  Wrench,
+  AlertTriangle,
+  ShieldAlert,
+  Trash,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
@@ -14,7 +27,7 @@ import { Card } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePagination } from "@/hooks/use-pagination";
 import { useAsets, useLogbooks } from "@/components/shared/use-supabase-data";
-import { DataError, DataEmpty } from "@/components/shared/data-state";
+import { DataError } from "@/components/shared/data-state";
 import { BmnPageSkeleton } from "@/components/shared/skeletons/bmn";
 import { hapusAset } from "@/components/shared/db-writes";
 import { useSesiUser } from "@/components/shared/use-session";
@@ -203,43 +216,43 @@ export default function MasterDataBMNPage() {
       label: "Total Aset",
       value: totalAset,
       icon: Package,
-      iconBg: "bg-primary-light",
-      iconColor: "text-primary",
+      iconBg: "bg-primary-light dark:bg-orange-500/15",
+      iconColor: "text-primary dark:text-orange-400",
     },
     {
       label: "Standby",
       value: hitung("Standby"),
       icon: ShieldCheck,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
+      iconBg: "bg-emerald-50 dark:bg-emerald-500/15",
+      iconColor: "text-emerald-700 dark:text-emerald-400",
     },
     {
       label: "Sedang Digunakan",
       value: hitung("Sedang digunakan"),
       icon: Users,
-      iconBg: "bg-primary-light",
-      iconColor: "text-primary",
+      iconBg: "bg-sky-50 dark:bg-sky-500/15",
+      iconColor: "text-sky-700 dark:text-sky-400",
     },
     {
       label: "Maintenance",
       value: hitung("Maintenance"),
       icon: Wrench,
-      iconBg: "bg-slate-100",
-      iconColor: "text-slate-600",
+      iconBg: "bg-indigo-50 dark:bg-indigo-500/15",
+      iconColor: "text-indigo-700 dark:text-indigo-400",
     },
     {
       label: "Rusak Ringan",
       value: hitung("Rusak Ringan"),
-      icon: Wrench,
-      iconBg: "bg-amber-100",
-      iconColor: "text-amber-600",
+      icon: AlertTriangle,
+      iconBg: "bg-amber-100 dark:bg-amber-500/15",
+      iconColor: "text-amber-700 dark:text-amber-400",
     },
     {
       label: "Rusak Berat",
       value: hitung("Rusak Berat"),
-      icon: Wrench,
-      iconBg: "bg-rose-100",
-      iconColor: "text-rose-600",
+      icon: ShieldAlert,
+      iconBg: "bg-rose-100 dark:bg-rose-500/15",
+      iconColor: "text-rose-700 dark:text-rose-400",
     },
     ...(isAdminIT
       ? [
@@ -247,9 +260,9 @@ export default function MasterDataBMNPage() {
             label: "Aset Dihapus",
             value: hitung("Dihapus"),
             subText: "Khusus Admin IT",
-            icon: Trash,
-            iconBg: "bg-rose-50",
-            iconColor: "text-rose-600",
+            icon: Trash2,
+            iconBg: "bg-slate-200/70 dark:bg-slate-700/70",
+            iconColor: "text-slate-700 dark:text-slate-300",
           },
         ]
       : []),

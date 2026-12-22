@@ -31,7 +31,7 @@ if (!supabaseKey) {
   process.exit(1);
 }
 
-const supa = createClient(supabaseUrl, supabaseKey, {
+const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

@@ -34,7 +34,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
       <div
         ref={ref}
         className={cn(
-          "relative flex shrink-0 overflow-hidden rounded-full bg-slate-100",
+          "relative flex shrink-0 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700",
           sizeClasses[size],
           className
         )}
@@ -51,7 +51,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
             onError={() => setImageError(true)}
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center bg-primary-light font-medium text-primary">
+          <span className="flex h-full w-full items-center justify-center bg-primary-light font-medium text-primary dark:bg-slate-700 dark:text-orange-400">
             {initials}
           </span>
         )}
@@ -70,7 +70,7 @@ const AvatarFallback = React.forwardRef<HTMLSpanElement, AvatarFallbackProps>(
     <span
       ref={ref}
       className={cn(
-        "flex h-full w-full items-center justify-center bg-primary-light font-medium text-primary",
+        "flex h-full w-full items-center justify-center bg-primary-light font-medium text-primary dark:bg-slate-700 dark:text-orange-400",
         className
       )}
       {...props}

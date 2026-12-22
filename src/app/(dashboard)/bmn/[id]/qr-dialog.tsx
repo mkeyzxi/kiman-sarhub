@@ -148,6 +148,7 @@ export default function AsetQrDialog({open, onOpenChange, aset}: AsetQrDialogPro
             </div>
             <canvas ref={canvasRef} className="hidden" />
             {qrDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={qrDataUrl}
                 alt={`Stiker QR Code aset ${aset.nama} (${aset.kode})`}

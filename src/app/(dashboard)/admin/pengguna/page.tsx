@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { UserPlus, Search, Users, ShieldCheck, UserX, ArrowRight } from "lucide-react";
+import { UserPlus, Search, Users, ShieldCheck, UserX, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -121,24 +121,30 @@ export default function PenggunaPage() {
       value: totalUsers,
       subText: `${activeUsers} aktif`,
       icon: Users,
-      iconBg: "bg-primary-light",
-      iconColor: "text-primary",
+      iconBg: "bg-primary-light dark:bg-orange-500/15",
+      iconColor: "text-primary dark:text-orange-400",
     },
     {
       label: "Admin IT",
       value: adminCount,
       subText: roleDescriptions.ADMIN_IT,
       icon: ShieldCheck,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
+      iconBg: "bg-blue-50 dark:bg-blue-500/15",
+      iconColor: "text-blue-700 dark:text-blue-400",
     },
     {
       label: "Akun Nonaktif",
       value: inactiveUsers,
       subText: inactiveUsers > 0 ? "Perlu ditinjau" : "Semua akun aktif",
       icon: UserX,
-      iconBg: inactiveUsers > 0 ? "bg-rose-50" : "bg-emerald-50",
-      iconColor: inactiveUsers > 0 ? "text-rose-600" : "text-emerald-600",
+      iconBg:
+        inactiveUsers > 0
+          ? "bg-rose-50 dark:bg-rose-500/15"
+          : "bg-emerald-50 dark:bg-emerald-500/15",
+      iconColor:
+        inactiveUsers > 0
+          ? "text-rose-700 dark:text-rose-400"
+          : "text-emerald-700 dark:text-emerald-400",
     },
   ];
 
@@ -314,15 +320,17 @@ export default function PenggunaPage() {
               key: "aksi",
               header: "Aksi",
               render: (row) => (
-                <Link
-                  href={`/admin/pengguna/${row.id}`}
-                  aria-label={`Lihat detail pengguna ${row.nama}`}
-                  title={`Lihat detail akun ${row.nama}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
-                >
-                  Detail
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                <div className="flex items-center justify-end gap-1">
+                  <Link
+                    href={`/admin/pengguna/${row.id}`}
+                    aria-label={`Lihat detail pengguna ${row.nama}`}
+                    title={`Lihat detail akun ${row.nama}`}
+                  >
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </div>
               ),
               headClassName: "text-right",
               hideBelowLg: true,

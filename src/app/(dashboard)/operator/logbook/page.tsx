@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Ship,
+  Route,
   FileText,
   Plus,
   Search,
@@ -326,24 +327,24 @@ export default function LogbookPerjalananPage() {
         <StatCard
           label="Total Perjalanan"
           value={totalPerjalanan}
-          icon={Ship}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          icon={Route}
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
           subText="Bulan ini"
         />
         <StatCard
           label="Menunggu Penggunaan"
           value={menungguPenggunaan}
           icon={Clock}
-          iconBg="bg-slate-100"
-          iconColor="text-slate-600"
+          iconBg="bg-slate-100 dark:bg-slate-700/70"
+          iconColor="text-slate-700 dark:text-slate-300"
         />
         <StatCard
           label="Sedang Digunakan"
           value={unitDipakai}
           icon={Ship}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+          iconBg="bg-amber-50 dark:bg-amber-500/15"
+          iconColor="text-amber-700 dark:text-amber-400"
           subText={
             perjalananBerlangsung !== unitDipakai
               ? `${perjalananBerlangsung} catatan berjalan`
@@ -354,8 +355,8 @@ export default function LogbookPerjalananPage() {
           label="Selesai"
           value={perjalananSelesai}
           icon={CheckCircle2}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
+          iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+          iconColor="text-emerald-700 dark:text-emerald-400"
         />
       </div>
 

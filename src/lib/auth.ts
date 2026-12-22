@@ -22,7 +22,7 @@ import { getSupabaseBrowserClient } from "./supabase";
 import { clearSessionCache } from "./query-client";
 import { notifyLocalStorageChange } from "./use-local-storage";
 import type { UserRole } from "@/config/navigation";
-import { normalizeNip, nipToInternalEmail, isValidNip, INTERNAL_EMAIL_DOMAIN } from "./auth-identity";
+import { normalizeNip, nipToInternalEmail, isValidNip } from "./auth-identity";
 
 // Default roles jika belum ditetapkan
 const DEFAULT_ROLE: UserRole = "OPERATOR_LAPANGAN";
@@ -79,7 +79,7 @@ export const INACTIVE_ACCOUNT_MESSAGE =
 export async function loginWithNip(
   nip: string,
   password: string,
-  rememberMe = true
+  _rememberMe = true
 ) {
   // 1. Validasi format NIP
   if (!isValidNip(nip)) {

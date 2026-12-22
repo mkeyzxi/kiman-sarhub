@@ -12,9 +12,7 @@
  * ada nilai yang dihitung ulang di luar penghitungan jumlah kondisi item.
  */
 
-import { KOP_SURAT } from "@/config/kop-surat";
 import {
-  tanggalTeks,
   type ChecklistHarian,
 } from "@/lib/domain-helpers";
 
@@ -42,6 +40,7 @@ export interface DokumenChecklistProps {
 }
 
 /** Satu baris tabel label : nilai. Baris tanpa isi dilewati. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function BarisInfo({
   label,
   nilai,
@@ -104,19 +103,21 @@ function useTanggalDoc(tanggal: string) {
 
 export function DokumenChecklist({
   checklist,
-  templateNama,
   unit,
   penanggungJawab,
+  // templateNama: dipertahankan di props untuk kompatibilitas API,
+  // tetapi tidak dirender saat ini.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  templateNama,
 }: DokumenChecklistProps) {
   const tanggalDoc = useTanggalDoc(checklist.tanggal);
 
   const semuaItem = checklist.items;
-  const baik = semuaItem.filter((i) => i.kondisi === "Baik").length;
   const rusakRingan = semuaItem.filter(
     (i) => i.kondisi === "Rusak Ringan"
   ).length;
   const rusakBerat = semuaItem.filter((i) => i.kondisi === "Rusak Berat").length;
-  const belum = semuaItem.filter((i) => i.kondisi === "Belum Diperiksa").length;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const adaRusak = rusakRingan > 0 || rusakBerat > 0;
 
   // Split item menjadi dua: kolom kiri (separuh pertama) dan kolom kanan

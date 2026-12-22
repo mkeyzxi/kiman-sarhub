@@ -104,7 +104,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-white">
+    <div className="flex min-h-screen w-full bg-white dark:bg-slate-900">
       {/* Bagian Kiri - Branding (Hanya muncul di Desktop) */}
       <aside
         aria-label="Tentang Dashboard SIAP SAR"
@@ -113,7 +113,7 @@ function LoginForm() {
       >
         {/* Overlay gelap agar teks putih tetap kontras */}
         <div aria-hidden="true" className="absolute inset-0 bg-black/60"></div>
-
+        
         <div className="relative z-10 flex flex-col items-center">
           {/* Logo muncul di desktop (kiri) dengan ukuran proporsional */}
           <Image
@@ -148,16 +148,16 @@ function LoginForm() {
               priority
               className="mb-4"
             />
-            <p className="text-3xl font-extrabold tracking-tight text-slate-800">Siap SAR</p>
-            <p className="mt-2 text-sm font-medium text-slate-600">
+            <p className="text-3xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100">Siap SAR</p>
+            <p className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-400">
               Kantor Pencarian dan Pertolongan Kelas B Mamuju
             </p>
           </div>
 
           {/* Header Utama Form Login */}
           <div className="mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">Selamat Datang</h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-600">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100">Selamat Datang</h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
               Silakan masuk ke akun Anda untuk melanjutkan.
             </p>
           </div>
@@ -169,7 +169,7 @@ function LoginForm() {
               <div className="relative">
                 <UserRound
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                 />
                 <Input
                   id="nip"
@@ -187,7 +187,7 @@ function LoginForm() {
                   maxLength={18}
                 />
               </div>
-              <p id="nip-help" className="text-xs text-slate-600">
+              <p id="nip-help" className="text-xs text-slate-600 dark:text-slate-400">
                 Masukkan NIP Anda (16-18 digit) untuk login.
               </p>
             </div>
@@ -198,7 +198,7 @@ function LoginForm() {
               <div className="relative">
                 <Lock
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                 />
                 <Input
                   id="password"
@@ -216,7 +216,7 @@ function LoginForm() {
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   aria-pressed={showPassword}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-600 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-600 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-400 dark:hover:text-slate-100"
                 >
                   {showPassword ? (
                     <EyeOff className="size-5" aria-hidden="true" />
@@ -234,8 +234,8 @@ function LoginForm() {
                 aria-live="assertive"
                 className={
                   error === INACTIVE_ACCOUNT_MESSAGE
-                    ? 'flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800'
-                    : 'rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600'
+                    ? 'flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-700/50 dark:bg-amber-900/30 dark:text-amber-300'
+                    : 'rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800/50 dark:bg-red-900/30 dark:text-red-400'
                 }
               >
                 {error === INACTIVE_ACCOUNT_MESSAGE && (
@@ -269,6 +269,7 @@ function LoginForm() {
       active:scale-90 active:ring-2 active:ring-primary/30
       peer-checked:bg-primary peer-checked:border-primary
       peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40
+      dark:border-slate-600 dark:bg-slate-800
     "
                 >
                   <svg
@@ -283,12 +284,12 @@ function LoginForm() {
                 </label>
                 <Label
                   htmlFor="remember"
-                  className="cursor-pointer text-sm font-normal text-slate-600 select-none"
+                  className="cursor-pointer text-sm font-normal text-slate-600 select-none dark:text-slate-400"
                 >
                   Ingat saya
                 </Label>
               </div>
-              <span className="text-sm font-medium text-slate-600">
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
                 Lupa akses? Hubungi Admin IT
               </span>
             </div>
@@ -312,7 +313,7 @@ function LoginForm() {
           </form>
 
           {/* Footer */}
-          <p className="mt-12 text-center text-xs font-medium text-slate-600">
+          <p className="mt-12 text-center text-xs font-medium text-slate-600 dark:text-slate-400">
             &copy; {new Date().getFullYear()} Kantor Pencarian dan Pertolongan Kelas B Mamuju. All
             rights reserved.
           </p>

@@ -2,12 +2,11 @@
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { FileText, Clock, Send, CheckCircle2, Search, Trash } from "lucide-react";
+import { FileText, Clock, Send, CheckCircle2, Search, Trash, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input, Select } from "@/components/ui/input";
-import { Pagination } from "@/components/ui/pagination";
 import { SortControl } from "@/components/ui/sort-control";
 import { ResponsiveTable } from "@/components/shared/responsive-table";
 import { ConfirmDeleteModal } from "@/components/shared/confirm-delete-modal";
@@ -256,8 +255,8 @@ export default function DaftarBeritaAcaraPage() {
           label="Total Berita Acara"
           value={baList.length}
           icon={FileText}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
           aktif={statusFilter === "Semua"}
           onClick={() => klikKartuStat("Semua")}
         />
@@ -265,8 +264,8 @@ export default function DaftarBeritaAcaraPage() {
           label="Menunggu Nomor Surat"
           value={menungguNomor}
           icon={Clock}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+          iconBg="bg-amber-50 dark:bg-amber-500/15"
+          iconColor="text-amber-700 dark:text-amber-400"
           aktif={statusFilter === "Diserahkan"}
           onClick={() => klikKartuStat("Diserahkan")}
         />
@@ -274,8 +273,8 @@ export default function DaftarBeritaAcaraPage() {
           label="Menunggu Acc KAKANSAR"
           value={menungguAcc}
           icon={Send}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
+          iconBg="bg-blue-50 dark:bg-blue-500/15"
+          iconColor="text-blue-700 dark:text-blue-400"
           aktif={statusFilter === "Diproses"}
           onClick={() => klikKartuStat("Diproses")}
         />
@@ -283,8 +282,8 @@ export default function DaftarBeritaAcaraPage() {
           label="Disetujui"
           value={disetujui}
           icon={CheckCircle2}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
+          iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+          iconColor="text-emerald-700 dark:text-emerald-400"
           aktif={statusFilter === "Disetujui"}
           onClick={() => klikKartuStat("Disetujui")}
         />
@@ -424,21 +423,22 @@ export default function DaftarBeritaAcaraPage() {
                 // Hanya ADMIN_IT dan PENGELOLA_BMN yang boleh hapus berita acara
                 const boleHapus = userRole === "ADMIN_IT" || userRole === "PENGELOLA_BMN";
                 return (
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1">
                     <Link href={`/bmn/berita-acara/${ba.id}`} title={`Kelola berita acara ${ba.namaAset}`}>
-                      <Button variant="outline" size="sm" aria-label={`Kelola berita acara ${ba.namaAset}`} title={`Kelola berita acara ${ba.namaAset}`}>
-                        Kelola
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Kelola berita acara ${ba.namaAset}`}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
                     {boleHapus && (
                       <Button
                         variant="danger"
-                        size="sm"
+                        size="icon"
+                        className="h-8 w-8"
                         aria-label={`Hapus ${ba.namaAset}`}
                         title={`Hapus berita acara ${ba.namaAset}`}
                         onClick={() => handleHapusBeritaAcara(ba)}
                       >
-                        <Trash className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

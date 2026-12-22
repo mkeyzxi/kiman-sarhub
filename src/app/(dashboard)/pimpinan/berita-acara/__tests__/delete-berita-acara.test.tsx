@@ -189,7 +189,11 @@ describe("Hapus Berita Acara pada /pimpinan/berita-acara & hapusBeritaAcara", ()
       </QueryProvider>
     );
 
-    expect(await screen.findByRole("link", { name: /Lihat Detail/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", {
+        name: /Lihat detail berita acara Rescue Car Type II/i,
+      })
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Hapus Rescue Car Type II/i })).not.toBeInTheDocument();
   });
 });

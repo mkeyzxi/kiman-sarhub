@@ -245,7 +245,7 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
       });
     }, 0);
     return () => clearTimeout(t);
-  }, [checklist, aset, ses, asetTunggu, scope]);
+  }, [checklist, aset, ses, asetTunggu, scope, pjUser]);
 
   // ── Pulihkan BA lama yang tersimpan tanpa relasi aset ────────────────────
   // BA historis yang dibuat saat race (aset belum termuat) menyimpan
@@ -804,6 +804,7 @@ function BeritaAcaraPageContent({ checklistId }: { checklistId: string }) {
                       className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                     >
                       {previewUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={previewUrl}
                           alt={`Foto bukti pemeriksaan ${namaAset || "aset"} #${idx + 1}`}

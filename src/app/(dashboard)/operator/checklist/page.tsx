@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ClipboardCheck,
   CheckCircle2,
   AlertTriangle,
+  ShieldAlert,
   Plus,
   Search,
   Eye,
@@ -269,24 +270,30 @@ export default function ChecklistPerawatanPage() {
   }, [asetRef.data]);
 
   /** Nama referensi untuk satu baris checklist — "-" bila tidak ditemukan. */
-  const referensiUntuk = (row: { asetId?: string; unit: string }): string =>
-    (row.asetId ? referensiByUnit.get(`id:${row.asetId}`) : undefined) ??
-    referensiByUnit.get(`nama:${row.unit}`) ??
-    "-";
+  const referensiUntuk = useCallback(
+    (row: { asetId?: string; unit: string }): string =>
+      (row.asetId ? referensiByUnit.get(`id:${row.asetId}`) : undefined) ??
+      referensiByUnit.get(`nama:${row.unit}`) ??
+      "-",
+    [referensiByUnit]
+  );
 
   // Berlangganan store berita acara: memicu hidrasi Supabase sekali per sesi
   // dan re-render setelah data database masuk — status draft selalu segar
   // tanpa useEffect + setState (pemicu "Maximum update depth exceeded").
-  const baList = useBeritaAcara();
+  useBeritaAcara();
 
   // ── Helper: info kerusakan & status berita acara per baris checklist ─────
   /**
    * Hitung jumlah item rusak (Rusak Ringan + Rusak Berat) pada satu checklist.
    */
-  const hitungRusak = (row: ChecklistHarian): number =>
-    row.items.filter(
-      (i) => i.kondisi === "Rusak Ringan" || i.kondisi === "Rusak Berat"
-    ).length;
+  const hitungRusak = useCallback(
+    (row: ChecklistHarian): number =>
+      row.items.filter(
+        (i) => i.kondisi === "Rusak Ringan" || i.kondisi === "Rusak Berat"
+      ).length,
+    []
+  );
 
   /**
    * Status berita acara terkait satu checklist:
@@ -294,26 +301,29 @@ export default function ChecklistPerawatanPage() {
    * - "Draf" = BA dibuat tapi belum diserahkan ke BMN
    * - lain  = BA sudah di proses BMN (Diserahkan/Diproses/Disetujui/Ditolak)
    */
-  const baStatus = (row: ChecklistHarian): string | null => {
-    const ba = beritaAcaraByChecklist(row.id);
-    return ba ? ba.status : null;
-  };
+  const baStatus = useCallback(
+    (row: ChecklistHarian): string | null => {
+      const ba = beritaAcaraByChecklist(row.id);
+      return ba ? ba.status : null;
+    },
+    []
+  );
 
   /**
    * Checklist "Perlu Tindakan": status Lengkap, ada item rusak, dan
    * berita acaranya belum diserahkan ke BMN (belum ada / masih Draf).
    */
-  const perluTindakan = (row: ChecklistHarian): boolean => {
-    if (row.status !== "Lengkap") return false;
-    if (hitungRusak(row) === 0) return false;
-    const status = baStatus(row);
-    return status === null || status === "Draf";
-  };
+  const perluTindakan = useCallback(
+    (row: ChecklistHarian): boolean => {
+      if (row.status !== "Lengkap") return false;
+      if (hitungRusak(row) === 0) return false;
+      const status = baStatus(row);
+      return status === null || status === "Draf";
+    },
+    [hitungRusak, baStatus]
+  );
 
   // Filter dengan debounced search - hitung sebelum early return
-  // `baCount` = jumlah BA di store (berubah saat hidrasi Supabase / BA baru
-  // ditambahkan) — dipakai sebagai pemicu re-komputasi filter "Perlu Tindakan".
-  const baCount = baList.length;
   const filteredChecklist = useMemo(() => {
     return checklistHarianList.filter((item) => {
       const q = debouncedSearch.toLowerCase().trim();
@@ -335,7 +345,7 @@ export default function ChecklistPerawatanPage() {
       
       return matchSearch && matchStatus && matchJenis;
     });
-  }, [checklistHarianList, debouncedSearch, statusFilter, jenisFilter, baCount, referensiUntuk, perluTindakan]);
+  }, [checklistHarianList, debouncedSearch, statusFilter, jenisFilter, referensiUntuk, perluTindakan]);
 
   // Urutkan data checklist TERFILTER: terbaru (desc) atau terlama (asc) berdasarkan tanggal
   const sortedChecklist = useMemo(() => {
@@ -600,32 +610,32 @@ export default function ChecklistPerawatanPage() {
             label: "Total Checklist",
             value: totalChecklist,
             icon: ClipboardCheck,
-            iconBg: "bg-primary-light",
-            iconColor: "text-primary",
+            iconBg: "bg-primary-light dark:bg-orange-500/15",
+            iconColor: "text-primary dark:text-orange-400",
             subText: `${checklistMingguIni} minggu ini`,
           },
           {
             label: "Lengkap",
             value: checklistLengkap,
             icon: CheckCircle2,
-            iconBg: "bg-emerald-50",
-            iconColor: "text-emerald-600",
+            iconBg: "bg-emerald-50 dark:bg-emerald-500/15",
+            iconColor: "text-emerald-700 dark:text-emerald-400",
             subText: undefined,
           },
           {
             label: "Belum Lengkap",
             value: checklistBelumLengkap,
             icon: AlertTriangle,
-            iconBg: "bg-amber-50",
-            iconColor: "text-amber-600",
+            iconBg: "bg-amber-50 dark:bg-amber-500/15",
+            iconColor: "text-amber-700 dark:text-amber-400",
             subText: undefined,
           },
           {
             label: "Perlu Tindakan",
             value: checklistPerluTindakan,
-            icon: FileText,
-            iconBg: "bg-rose-50",
-            iconColor: "text-rose-600",
+            icon: ShieldAlert,
+            iconBg: "bg-rose-50 dark:bg-rose-500/15",
+            iconColor: "text-rose-700 dark:text-rose-400",
             subText: "Rusak, BA belum dibuat",
           },
         ] as {

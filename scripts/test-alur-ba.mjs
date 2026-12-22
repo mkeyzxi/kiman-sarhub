@@ -111,12 +111,6 @@ const HELPERS = `
 let cdp;
 const log = (...a) => console.log(...a);
 
-async function reload(wait = 2500) {
-  await cdp.send("Page.navigate", { url: BASE + cdp.lastUrl });
-  await sleep(wait);
-  await cdp.eval(HELPERS);
-}
-
 async function clickByText(selector, text) {
   const ok = await cdp.eval(`(() => {
     const el = window.__byText(${JSON.stringify(selector)}, ${JSON.stringify(text)});
