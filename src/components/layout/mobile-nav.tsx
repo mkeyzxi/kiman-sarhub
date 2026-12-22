@@ -68,7 +68,7 @@ export function MobileNav({ role }: { role?: UserRole }) {
     <nav
       aria-label="Navigasi seluler"
       className={cn(
-        "md:hidden hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg rounded-tr-2xl rounded-tl-2xl safe-area-bottom print:hidden",
+        "md:hidden hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg rounded-tr-2xl rounded-tl-2xl safe-area-bottom print:hidden dark:bg-slate-900 dark:border-slate-700",
         "transition-transform duration-300 ease-out motion-reduce:transition-none",
         isVisible ? "translate-y-0" : "translate-y-full"
       )}
@@ -87,7 +87,7 @@ export function MobileNav({ role }: { role?: UserRole }) {
               title={`Buka halaman ${item.label}`}
               className={cn(
                 "relative flex h-full w-full flex-col items-center justify-center gap-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
-                isActive ? "text-primary" : "text-slate-600 hover:text-slate-900"
+                isActive ? "text-primary dark:text-orange-400" : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
               )}
             >
               {isActive && (

@@ -111,7 +111,7 @@ export function ResponsiveTable<T>({
 
   if (data.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+      <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400">
         {emptyMessage}
       </p>
     );
@@ -123,7 +123,7 @@ export function ResponsiveTable<T>({
       <div className="hidden lg:block">
         <Table>
           <TableHeader>
-            <TableRow className="bg-slate-50">
+            <TableRow className="bg-slate-50 dark:bg-slate-800">
               {fields.map((field) => (
                 <TableHead
                   key={field.key}
@@ -183,18 +183,18 @@ export function ResponsiveTable<T>({
           <li key={getKey(row)} className="relative">
             <div
               className={cn(
-                "rounded-lg border border-slate-200 bg-white p-3 transition-colors",
-                "hover:border-primary/40 hover:bg-slate-50 active:bg-slate-100",
-                "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2"
+                "rounded-lg border border-slate-200 bg-white p-3 transition-colors dark:border-slate-700 dark:bg-slate-800",
+                "hover:border-primary/40 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-700/50 dark:active:bg-slate-700",
+                "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-slate-900"
               )}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-800">
+                  <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                     {cardTitle(row)}
                   </p>
                   {cardSubtitle && (
-                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                       {cardSubtitle(row)}
                     </p>
                   )}
@@ -206,10 +206,10 @@ export function ResponsiveTable<T>({
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
                   {previewFields.map((field) => (
                     <div key={field.key} className="min-w-0">
-                      <dt className="truncate text-[11px] uppercase tracking-wide text-slate-600">
+                      <dt className="truncate text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
                         {field.header}
                       </dt>
-                      <dd className="truncate text-sm font-medium text-slate-700">
+                      <dd className="truncate text-sm font-medium text-slate-700 dark:text-slate-300">
                         {field.render(row)}
                       </dd>
                     </div>
@@ -217,7 +217,7 @@ export function ResponsiveTable<T>({
                 </dl>
               )}
 
-              <p className="mt-2 flex items-center gap-1 text-xs font-medium text-primary">
+              <p className="mt-2 flex items-center gap-1 text-xs font-medium text-primary dark:text-orange-400">
                 {detailLabel}
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden />
               </p>
@@ -251,17 +251,17 @@ export function ResponsiveTable<T>({
             aria-modal="true"
             aria-label="Detail informasi"
             className={cn(
-              "relative z-10 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl",
+              "relative z-10 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-slate-800",
               "animate-in slide-in-from-bottom-4 fade-in"
             )}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700">
               <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-slate-800">
+                <p className="truncate text-base font-semibold text-slate-800 dark:text-slate-100">
                   {detailTitle ? detailTitle(selected) : cardTitle(selected)}
                 </p>
                 {cardSubtitle && (
-                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                  <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                     {cardSubtitle(selected)}
                   </p>
                 )}
@@ -270,23 +270,23 @@ export function ResponsiveTable<T>({
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Tutup"
-                className="-mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="-mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
               >
                 <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-              <dl className="divide-y divide-slate-100">
+              <dl className="divide-y divide-slate-100 dark:divide-slate-700">
                 {fields.map((field) => (
                   <div
                     key={field.key}
                     className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4"
                   >
-                    <dt className="text-xs uppercase tracking-wide text-slate-500 sm:pt-0.5">
+                    <dt className="text-xs uppercase tracking-wide text-slate-500 sm:pt-0.5 dark:text-slate-400">
                       {field.header}
                     </dt>
-                    <dd className="text-sm font-medium break-words text-slate-800">
+                    <dd className="text-sm font-medium break-words text-slate-800 dark:text-slate-100">
                       {field.render(selected)}
                     </dd>
                   </div>
@@ -294,7 +294,7 @@ export function ResponsiveTable<T>({
               </dl>
             </div>
 
-            <div className="border-t border-slate-100 px-5 py-3">
+            <div className="border-t border-slate-100 px-5 py-3 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => setSelected(null)}

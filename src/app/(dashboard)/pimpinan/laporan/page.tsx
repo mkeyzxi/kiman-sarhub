@@ -3,14 +3,22 @@
 import { useMemo, useState } from "react";
 import {
   FileText,
+  FileSpreadsheet,
+  FileType,
+  Table,
   Download,
   Users,
   Ship,
-  Package,
+  Truck,
   Activity,
   ShieldCheck,
   Clock,
-  File,
+  Gauge,
+  Route,
+  BookOpen,
+  History,
+  BarChart3,
+  Timer,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -214,7 +222,7 @@ export default function LaporanPage() {
                 }}
                 className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
               >
-                <FileText className="h-4 w-4 text-slate-400" />
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 Unduh sebagai Excel (.xlsx)
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -232,7 +240,7 @@ export default function LaporanPage() {
                 }}
                 className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
               >
-                <File className="h-4 w-4 text-slate-400" />
+                <FileType className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                 Unduh sebagai PDF
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -250,7 +258,7 @@ export default function LaporanPage() {
                 }}
                 className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
               >
-                <Package className="h-4 w-4 text-slate-400" />
+                <Table className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                 Unduh sebagai CSV
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -263,30 +271,30 @@ export default function LaporanPage() {
         <StatCard
           label="Readiness Index"
           value={`${readinessStats.readinessIndex}%`}
-          icon={Activity}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          icon={Gauge}
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
         />
         <StatCard
           label="Aset Standby"
           value={`${readinessStats.standby}/${readinessStats.totalAset}`}
           icon={ShieldCheck}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
+          iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+          iconColor="text-emerald-700 dark:text-emerald-400"
         />
         <StatCard
           label="Total Perjalanan"
           value={logbookTahun.length}
-          icon={FileText}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
+          icon={Route}
+          iconBg="bg-blue-50 dark:bg-blue-500/15"
+          iconColor="text-blue-700 dark:text-blue-400"
         />
         <StatCard
           label="Personel Aktif"
           value={usersLoading ? "…" : personelAktif}
           icon={Users}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+          iconBg="bg-amber-50 dark:bg-amber-500/15"
+          iconColor="text-amber-700 dark:text-amber-400"
         />
       </div>
 
@@ -294,7 +302,7 @@ export default function LaporanPage() {
       <div className="sm:px-2">
         <div className="sm:flex sm:items-center sm:justify-between sm:mb-3">
           <div className="sm:flex sm:items-center sm:gap-2">
-            <FileText className="sm:h-5 sm:w-5 sm:text-primary" />
+            <BookOpen className="sm:h-5 sm:w-5 sm:text-primary dark:text-orange-400" aria-hidden="true" />
             <h2 className="sm:text-base sm:font-semibold sm:text-slate-800">
               Logbook Perjalanan
             </h2>
@@ -305,7 +313,7 @@ export default function LaporanPage() {
         </div>
         {logbookTahun.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-6 text-center sm:p-10">
-            <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+            <FileText className="mx-auto mb-3 h-10 w-10 text-slate-400 dark:text-slate-500" aria-hidden="true" />
             <p className="text-sm font-medium text-slate-600">
               Belum ada logbook perjalanan pada tahun {selectedYear}
             </p>
@@ -391,12 +399,12 @@ export default function LaporanPage() {
       {/* Log Aktivitas Terbaru */}
       <div className="sm:px-2">
         <div className="sm:flex sm:items-center sm:gap-2 sm:mb-3">
-          <Activity className="sm:h-5 sm:w-5 sm:text-primary" />
+          <History className="sm:h-5 sm:w-5 sm:text-primary dark:text-orange-400" aria-hidden="true" />
           <h2 className="sm:text-base sm:font-semibold sm:text-slate-800">Log Aktivitas</h2>
         </div>
         {logAktivitasList.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-6 text-center sm:p-10">
-            <Activity className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+            <History className="mx-auto mb-3 h-10 w-10 text-slate-400 dark:text-slate-500" aria-hidden="true" />
             <p className="text-sm font-medium text-slate-600">
               Belum ada aktivitas tercatat
             </p>
@@ -405,8 +413,8 @@ export default function LaporanPage() {
           <div className="sm:space-y-2 space-y-1.5">
             {logAktivitasList.slice(0, 10).map((log) => (
               <div key={log.id} className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center shrink-0">
-                  <Activity className="h-4 w-4 text-primary" />
+                <div className="w-8 h-8 rounded-full bg-primary-light dark:bg-orange-500/15 flex items-center justify-center shrink-0">
+                  <Activity className="h-4 w-4 text-primary dark:text-orange-400" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-slate-800">
@@ -425,14 +433,14 @@ export default function LaporanPage() {
       {/* Performa Unit — Dipertahankan */}
       <div className="sm:px-2">
         <div className="sm:flex sm:items-center sm:gap-2 sm:mb-3">
-          <Package className="sm:h-5 sm:w-5 sm:text-primary" />
+          <BarChart3 className="sm:h-5 sm:w-5 sm:text-primary dark:text-orange-400" aria-hidden="true" />
           <h2 className="sm:text-base sm:font-semibold sm:text-slate-800">Performa Unit</h2>
         </div>
         <div className="sm:space-y-3 space-y-2">
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
-                  <Ship className="h-5 w-5 text-blue-600" />
+                <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center">
+                  <Ship className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-800">Kapal & Perahu Karet</p>
@@ -446,8 +454,8 @@ export default function LaporanPage() {
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
-                  <Package className="h-5 w-5 text-emerald-600" />
+                <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center">
+                  <Truck className="h-5 w-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-800">Kendaraan Darat</p>
@@ -461,8 +469,8 @@ export default function LaporanPage() {
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
-                  <Activity className="h-5 w-5 text-amber-600" />
+                <div className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center">
+                  <Timer className="h-5 w-5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-800">Jam Personel</p>

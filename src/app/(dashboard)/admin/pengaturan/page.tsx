@@ -3,11 +3,15 @@
 import Link from "next/link";
 import {
   ShieldCheck,
+  KeyRound,
+  Lock,
   Database,
   HardDrive,
   RefreshCw,
   Clock,
-  CheckCircle2,
+  UserCheck,
+  PackageCheck,
+  FileClock,
   Users,
   ScrollText,
 } from "lucide-react";
@@ -39,7 +43,7 @@ const KONFIGURASI_AKTIF: StatusSistemItem[] = [
     deskripsi:
       "Login memakai NIP (16–18 digit) melalui Supabase Auth dan cookie SSR yang disinkronkan oleh Next.js Proxy.",
     nilai: "Aktif",
-    icon: ShieldCheck,
+    icon: KeyRound,
   },
   {
     id: "rls-nip",
@@ -57,7 +61,7 @@ const KONFIGURASI_AKTIF: StatusSistemItem[] = [
     deskripsi:
       "Validasi minimal 8 karakter pada API pembuatan akun, reset password Admin IT, dan ubah password mandiri.",
     nilai: "Min. 8 Karakter",
-    icon: ShieldCheck,
+    icon: Lock,
   },
   {
     id: "private-storage",
@@ -87,6 +91,12 @@ const KONFIGURASI_AKTIF: StatusSistemItem[] = [
     icon: Clock,
   },
 ];
+
+const KATEGORI_ICON_STYLE: Record<StatusSistemItem["kategori"], string> = {
+  Keamanan: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+  Penyimpanan: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400",
+  Sinkronisasi: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
+};
 
 function SummaryCard({
   label,
@@ -168,45 +178,58 @@ export default function PengaturanPage() {
           value={supabaseConfigured ? "Terhubung" : "Belum Dikonfigurasi"}
           subText="Supabase PostgreSQL + RLS"
           icon={Database}
-          iconBg={supabaseConfigured ? "bg-emerald-50" : "bg-rose-50"}
-          iconColor={supabaseConfigured ? "text-emerald-600" : "text-rose-600"}
+          iconBg={
+            supabaseConfigured
+              ? "bg-emerald-50 dark:bg-emerald-500/15"
+              : "bg-rose-50 dark:bg-rose-500/15"
+          }
+          iconColor={
+            supabaseConfigured
+              ? "text-emerald-700 dark:text-emerald-400"
+              : "text-rose-700 dark:text-rose-400"
+          }
         />
         <SummaryCard
           label="Pengguna Aktif"
           value={loadingUsers ? "…" : activeUsers}
           subText={loadingUsers ? "Memuat…" : `Dari ${users.length} akun terdaftar`}
-          icon={Users}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
+          icon={UserCheck}
+          iconBg="bg-blue-50 dark:bg-blue-500/15"
+          iconColor="text-blue-700 dark:text-blue-400"
         />
         <SummaryCard
           label="Aset BMN Terdata"
           value={loadingAsets ? "…" : asets.length}
           subText="Master aset aktif di database"
-          icon={CheckCircle2}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          icon={PackageCheck}
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
         />
         <SummaryCard
           label="Log Audit Terbaru"
           value={loadingLogs ? "…" : logs.length}
           subText="Batas muat awal 500 entri"
-          icon={ScrollText}
-          iconBg="bg-slate-100"
-          iconColor="text-slate-700"
+          icon={FileClock}
+          iconBg="bg-slate-100 dark:bg-slate-700/70"
+          iconColor="text-slate-700 dark:text-slate-300"
         />
       </div>
 
       {/* Kebijakan & Parameter Sistem Aktif */}
-      <Card className="divide-y divide-slate-200 p-0">
+      <Card className="divide-y divide-slate-200 p-0 dark:divide-slate-700">
         {KONFIGURASI_AKTIF.map((item) => (
           <div
             key={item.id}
             className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                <item.icon className="h-4 w-4" />
+              <div
+                className={cn(
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                  KATEGORI_ICON_STYLE[item.kategori]
+                )}
+              >
+                <item.icon className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">

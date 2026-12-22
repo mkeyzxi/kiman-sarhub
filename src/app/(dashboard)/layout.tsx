@@ -64,14 +64,14 @@ export default function DashboardLayout({
       <div
         role="status"
         aria-live="polite"
-        className="h-screen flex items-center justify-center bg-slate-50"
+        className="h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900"
       >
         <div className="flex flex-col items-center gap-3">
           <div
             aria-hidden="true"
             className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"
           />
-          <p className="text-sm text-slate-600">Memuat dashboard...</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">Memuat dashboard...</p>
         </div>
       </div>
     );
@@ -112,7 +112,7 @@ export default function DashboardLayout({
             <main
               id="main-content"
               tabIndex={-1}
-              className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 p-3 md:p-4 pb-20 md:pb-4 app-main focus:outline-none"
+              className="flex-1 overflow-y-auto overflow-x-clip min-w-0 bg-slate-50 dark:bg-slate-900 p-3 md:p-4 pb-20 md:pb-4 app-main focus:outline-none"
             >
               {children}
             </main>

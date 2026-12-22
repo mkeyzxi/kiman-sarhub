@@ -32,7 +32,7 @@ export function DataLoading({
       return (
         <div
           className={cn(
-            "grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white",
+            "grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800",
             className
           )}
           role="status"
@@ -47,7 +47,7 @@ export function DataLoading({
     return (
       <div
         className={cn(
-          "grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white",
+          "grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800",
           className
         )}
         role="status"
@@ -65,14 +65,14 @@ export function DataLoading({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white py-16 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white py-16 text-center dark:border-slate-700 dark:bg-slate-800",
         className
       )}
       role="status"
       aria-busy="true"
     >
-      <Loader2 className="h-6 w-6 animate-spin text-blue-600" aria-hidden="true" />
-      <p className="text-sm text-slate-600">{label}</p>
+      <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
+      <p className="text-sm text-slate-600 dark:text-slate-400">{label}</p>
     </div>
   );
 }
@@ -91,15 +91,15 @@ export function DataError({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-red-200 bg-red-50 py-12 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-lg border border-red-200 bg-red-50 py-12 text-center dark:border-red-800/50 dark:bg-red-900/30",
         className
       )}
       role="alert"
     >
-      <AlertTriangle className="h-8 w-8 text-red-600" aria-hidden="true" />
+      <AlertTriangle className="h-8 w-8 text-red-600 dark:text-red-400" aria-hidden="true" />
       <div>
-        <p className="text-sm font-semibold text-red-800">{label}</p>
-        {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+        <p className="text-sm font-semibold text-red-800 dark:text-red-300">{label}</p>
+        {error && <p className="mt-1 text-xs text-red-700 dark:text-red-400">{error}</p>}
       </div>
       {onRetry && (
         <button
@@ -124,7 +124,7 @@ export function DataEmpty({
   return (
     <div
       className={cn(
-        "rounded-lg border border-slate-200 bg-slate-50 py-12 text-center text-sm text-slate-500",
+        "rounded-lg border border-slate-200 bg-slate-50 py-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400",
         className
       )}
     >

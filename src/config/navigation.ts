@@ -5,11 +5,14 @@
 
 import {
   LayoutDashboard,
+  Compass,
+  Gauge,
   Package,
   AlertTriangle,
   ClipboardCheck,
   ClipboardList,
   FileText,
+  FileCheck2,
   Settings,
   BarChart3,
   Users,
@@ -116,7 +119,7 @@ export const navGroupsByRole: Record<UserRole, NavGroup[]> = {
     {
       title: "Operasional",
       items: [
-        { href: "/operator", label: "Dashboard Operasional", icon: LayoutDashboard },
+        { href: "/operator", label: "Dashboard Operasional", icon: Compass },
         { href: "/operator/logbook", label: "Logbook Perjalanan", icon: FileText },
         { href: "/operator/checklist", label: "Checklist Perawatan", icon: ClipboardCheck },
       ],
@@ -126,13 +129,13 @@ export const navGroupsByRole: Record<UserRole, NavGroup[]> = {
       items: [
         { href: "/bmn", label: "Master Data BMN", icon: Package },
         { href: "/bmn/maintenance", label: "Tiket Maintenance", icon: AlertTriangle, badgeKey: "maintenance" },
-        { href: "/bmn/berita-acara", label: "Berita Acara", icon: FileSignature },
+        { href: "/bmn/berita-acara", label: "Berita Acara", icon: FileCheck2 },
       ],
     },
     {
       title: "Monitoring",
       items: [
-        { href: "/pimpinan", label: "Dashboard Pimpinan", icon: LayoutDashboard },
+        { href: "/pimpinan", label: "Dashboard Pimpinan", icon: Gauge },
         { href: "/pimpinan/laporan", label: "Laporan & Analisis", icon: BarChart3 },
         { href: "/pimpinan/audit", label: "Pemantauan Kepatuhan", icon: ClipboardList },
         { href: "/pimpinan/berita-acara", label: "Berita Acara", icon: FileSignature },
@@ -154,13 +157,13 @@ export const navGroupsByRole: Record<UserRole, NavGroup[]> = {
       items: [
         { href: "/bmn", label: "Master Data BMN", icon: Package },
         { href: "/bmn/maintenance", label: "Tiket Maintenance", icon: AlertTriangle, badgeKey: "maintenance" },
-        { href: "/bmn/berita-acara", label: "Berita Acara", icon: FileSignature },
+        { href: "/bmn/berita-acara", label: "Berita Acara", icon: FileCheck2 },
       ],
     },
     {
       title: "Monitoring",
       items: [
-        { href: "/pimpinan", label: "Dashboard Pimpinan", icon: LayoutDashboard },
+        { href: "/pimpinan", label: "Dashboard Pimpinan", icon: Gauge },
         { href: "/pimpinan/laporan", label: "Laporan & Analisis", icon: BarChart3 },
         { href: "/pimpinan/audit", label: "Pemantauan Kepatuhan", icon: ClipboardList },
         { href: "/pimpinan/berita-acara", label: "Berita Acara", icon: FileSignature },
@@ -169,7 +172,7 @@ export const navGroupsByRole: Record<UserRole, NavGroup[]> = {
     {
       title: "Operasional",
       items: [
-        { href: "/operator", label: "Dashboard Operasional", icon: LayoutDashboard },
+        { href: "/operator", label: "Dashboard Operasional", icon: Compass },
         { href: "/operator/logbook", label: "Logbook Perjalanan", icon: FileText },
         { href: "/operator/checklist", label: "Checklist Perawatan", icon: ClipboardCheck },
       ],

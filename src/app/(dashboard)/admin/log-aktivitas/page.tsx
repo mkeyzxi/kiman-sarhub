@@ -7,7 +7,7 @@ import {
   ScrollText,
   RotateCcw,
   Calendar,
-  ArrowRight,
+  Eye,
   User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -358,17 +358,19 @@ export default function LogAktivitasPage() {
             },
             {
               key: "aksi-link",
-              header: "",
+              header: "Aksi",
               render: (row: LogEnriched) => (
-                <Link
-                  href={`/admin/log-aktivitas/${row.id}`}
-                  aria-label={`Lihat detail log aktivitas ${row.aksi} pada ${row.target}`}
-                  title={`Lihat detail log ${row.aksi} — ${row.target}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
-                >
-                  Detail
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                <div className="flex items-center justify-end">
+                  <Link
+                    href={`/admin/log-aktivitas/${row.id}`}
+                    aria-label={`Lihat detail log aktivitas ${row.aksi} pada ${row.target}`}
+                    title={`Lihat detail log ${row.aksi} — ${row.target}`}
+                  >
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </Link>
+                </div>
               ),
               headClassName: "text-right",
               cellClassName: "text-right",

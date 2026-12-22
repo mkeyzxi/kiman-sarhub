@@ -2,7 +2,19 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Wrench, Plus, Search, Eye, Clock, CheckCircle2, AlertTriangle, Calendar, Package, Trash } from "lucide-react";
+import {
+  Wrench,
+  ClipboardList,
+  Plus,
+  Search,
+  Eye,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Calendar,
+  Package,
+  Trash,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -263,9 +275,9 @@ export default function TiketMaintenancePage() {
         <StatCard
           label="Total Tiket"
           value={totalTickets}
-          icon={Wrench}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          icon={ClipboardList}
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
           aktif={statusFilter === "Semua"}
           onClick={() => klikKartuStat("Semua")}
         />
@@ -273,8 +285,8 @@ export default function TiketMaintenancePage() {
           label="Menunggu"
           value={ticketsMenunggu}
           icon={Clock}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+          iconBg="bg-amber-50 dark:bg-amber-500/15"
+          iconColor="text-amber-700 dark:text-amber-400"
           aktif={statusFilter === "Menunggu"}
           onClick={() => klikKartuStat("Menunggu")}
         />
@@ -282,8 +294,8 @@ export default function TiketMaintenancePage() {
           label="Diproses"
           value={ticketsDiproses}
           icon={Wrench}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
+          iconBg="bg-blue-50 dark:bg-blue-500/15"
+          iconColor="text-blue-700 dark:text-blue-400"
           aktif={statusFilter === "Diproses"}
           onClick={() => klikKartuStat("Diproses")}
         />
@@ -291,8 +303,8 @@ export default function TiketMaintenancePage() {
           label="Selesai"
           value={ticketsSelesai}
           icon={CheckCircle2}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
+          iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+          iconColor="text-emerald-700 dark:text-emerald-400"
           aktif={statusFilter === "Selesai"}
           onClick={() => klikKartuStat("Selesai")}
         />
@@ -480,7 +492,7 @@ export default function TiketMaintenancePage() {
                         title={`Hapus tiket ${row.judul}`}
                         onClick={() => handleHapusTiket(row)}
                       >
-                        <Trash className="h-4 w-4" />
+                        <Trash className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

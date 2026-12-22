@@ -6,7 +6,8 @@ import {
   Shield,
   Settings,
   Activity,
-  CheckCircle2,
+  Compass,
+  LogIn,
   ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -151,30 +152,30 @@ export default function AdminPage() {
           label="Total Pengguna"
           value={totalUsers}
           icon={Users}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
           subText={`${activeUsers} aktif`}
         />
         <StatCard
           label="Admin IT"
           value={users.filter((u) => u.role === "ADMIN_IT").length}
           icon={Shield}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
+          iconBg="bg-blue-50 dark:bg-blue-500/15"
+          iconColor="text-blue-700 dark:text-blue-400"
         />
         <StatCard
           label="Operator Lapangan"
           value={users.filter((u) => u.role === "OPERATOR_LAPANGAN").length}
-          icon={Activity}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
+          icon={Compass}
+          iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+          iconColor="text-emerald-700 dark:text-emerald-400"
         />
         <StatCard
           label="Login Hari Ini"
           value={12}
-          icon={CheckCircle2}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+          icon={LogIn}
+          iconBg="bg-amber-50 dark:bg-amber-500/15"
+          iconColor="text-amber-700 dark:text-amber-400"
           subText="Terakhir: 17:45 WITA"
         />
       </div>

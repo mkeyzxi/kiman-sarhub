@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/*
+  Tailwind CSS v4 — dark mode strategy berbasis class.
+  `dark:` variant diaktifkan saat class `dark` ada di <html> (dijaga oleh
+  theme-provider + script init di layout root).
+*/
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
@@ -10,11 +17,153 @@
   --color-primary-light: #fff3eb;
 
   /* Slate palette sudah tersedia di Tailwind */
+  --color-skeleton: #e2e8f0;
+  --color-skeleton-highlight: #f1f5f9;
 }
 
+.dark {
+  --color-skeleton: #334155;
+  --color-skeleton-highlight: #475569;
+}
+
+/* Light mode — default */
 :root {
   --background: #f8fafc;
   --foreground: #1e293b;
+}
+
+/* Dark mode */
+.dark {
+  --background: #0f172a;
+  --foreground: #f1f5f9;
+}
+
+/* Force better contrast for slate text in dark mode (hanya jika belum ada class dark:) */
+.dark .text-slate-800:not([class*="dark:text-"]) {
+  color: #f1f5f9;
+}
+.dark .text-slate-700:not([class*="dark:text-"]) {
+  color: #cbd5e1;
+}
+.dark .text-slate-600:not([class*="dark:text-"]) {
+  color: #94a3b8;
+}
+.dark .text-slate-500:not([class*="dark:text-"]),
+.dark .text-slate-400:not([class*="dark:text-"]),
+.dark .text-slate-300:not([class*="dark:text-"]) {
+  color: #94a3b8;
+}
+
+/* Force dark background & borders for cards/containers without explicit dark: classes */
+.dark .bg-white:not([class*="dark:bg-"]) {
+  background-color: #1e293b;
+}
+.dark .bg-slate-50:not([class*="dark:bg-"]) {
+  background-color: #0f172a;
+}
+.dark .bg-slate-100:not([class*="dark:bg-"]) {
+  background-color: #334155;
+}
+.dark .border-slate-100:not([class*="dark:border-"]) {
+  border-color: #1e293b;
+}
+.dark .border-slate-200:not([class*="dark:border-"]) {
+  border-color: #334155;
+}
+
+/* Tinted icon/badge surfaces in dark mode (transparan lembut agar ikon tetap menonjol) */
+.dark .bg-primary-light:not([class*="dark:bg-"]) {
+  background-color: rgba(234, 88, 12, 0.16);
+}
+.dark .bg-emerald-50:not([class*="dark:bg-"]),
+.dark .bg-emerald-100:not([class*="dark:bg-"]) {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+.dark .bg-amber-50:not([class*="dark:bg-"]),
+.dark .bg-amber-100:not([class*="dark:bg-"]) {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+.dark .bg-rose-50:not([class*="dark:bg-"]),
+.dark .bg-rose-100:not([class*="dark:bg-"]) {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+.dark .bg-red-50:not([class*="dark:bg-"]),
+.dark .bg-red-100:not([class*="dark:bg-"]) {
+  background-color: rgba(239, 68, 68, 0.16);
+}
+.dark .bg-blue-50:not([class*="dark:bg-"]),
+.dark .bg-blue-100:not([class*="dark:bg-"]) {
+  background-color: rgba(59, 130, 246, 0.16);
+}
+.dark .bg-sky-50:not([class*="dark:bg-"]),
+.dark .bg-sky-100:not([class*="dark:bg-"]) {
+  background-color: rgba(14, 165, 233, 0.16);
+}
+.dark .bg-indigo-50:not([class*="dark:bg-"]),
+.dark .bg-indigo-100:not([class*="dark:bg-"]) {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+
+/* Vibrant semantic colors for icons & labels in dark mode (tanpa merusak SVG outline) */
+.dark .text-primary:not([class*="dark:text-"]) {
+  color: #fb923c;
+}
+.dark .text-emerald-500:not([class*="dark:text-"]),
+.dark .text-emerald-600:not([class*="dark:text-"]) {
+  color: #34d399;
+}
+.dark .text-emerald-700:not([class*="dark:text-"]),
+.dark .text-emerald-800:not([class*="dark:text-"]) {
+  color: #6ee7b7;
+}
+.dark .text-amber-500:not([class*="dark:text-"]),
+.dark .text-amber-600:not([class*="dark:text-"]) {
+  color: #fbbf24;
+}
+.dark .text-amber-700:not([class*="dark:text-"]),
+.dark .text-amber-800:not([class*="dark:text-"]) {
+  color: #fcd34d;
+}
+.dark .text-rose-500:not([class*="dark:text-"]),
+.dark .text-rose-600:not([class*="dark:text-"]) {
+  color: #fb7185;
+}
+.dark .text-rose-700:not([class*="dark:text-"]) {
+  color: #fda4af;
+}
+.dark .text-red-500:not([class*="dark:text-"]),
+.dark .text-red-600:not([class*="dark:text-"]) {
+  color: #f87171;
+}
+.dark .text-red-700:not([class*="dark:text-"]),
+.dark .text-red-800:not([class*="dark:text-"]) {
+  color: #fca5a5;
+}
+.dark .text-blue-500:not([class*="dark:text-"]),
+.dark .text-blue-600:not([class*="dark:text-"]) {
+  color: #60a5fa;
+}
+.dark .text-blue-700:not([class*="dark:text-"]),
+.dark .text-blue-800:not([class*="dark:text-"]),
+.dark .text-blue-900:not([class*="dark:text-"]) {
+  color: #93c5fd;
+}
+.dark .text-sky-500:not([class*="dark:text-"]),
+.dark .text-sky-600:not([class*="dark:text-"]),
+.dark .text-sky-700:not([class*="dark:text-"]) {
+  color: #38bdf8;
+}
+.dark .text-indigo-500:not([class*="dark:text-"]),
+.dark .text-indigo-600:not([class*="dark:text-"]),
+.dark .text-indigo-700:not([class*="dark:text-"]) {
+  color: #818cf8;
+}
+.dark .text-green-500:not([class*="dark:text-"]),
+.dark .text-green-600:not([class*="dark:text-"]) {
+  color: #4ade80;
+}
+.dark .text-yellow-500:not([class*="dark:text-"]) {
+  color: #facc15;
 }
 
 body {
@@ -40,6 +189,14 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
 }
 
 /* Mobile sidebar drawer animation */

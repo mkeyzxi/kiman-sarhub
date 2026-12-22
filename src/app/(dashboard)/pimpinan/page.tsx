@@ -5,7 +5,9 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   BarChart3,
+  Gauge,
   ShieldCheck,
+  CheckSquare,
   Users,
   ClipboardList,
   Clock,
@@ -182,23 +184,23 @@ export default function PimpinanPage() {
         <StatCard
           label="Readiness Index"
           value={`${readinessIndex}%`}
-          icon={ShieldCheck}
-          iconBg="bg-primary-light"
-          iconColor="text-primary"
+          icon={Gauge}
+          iconBg="bg-primary-light dark:bg-orange-500/15"
+          iconColor="text-primary dark:text-orange-400"
         />
         <StatCard
           label="Aset Standby"
           value={`${asetStandby}/${totalAset}`}
           icon={ShieldCheck}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
+          iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+          iconColor="text-emerald-700 dark:text-emerald-400"
         />
         <StatCard
           label="Personel Aktif"
           value={usersLoading ? "…" : personelAktif}
           icon={Users}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+          iconBg="bg-amber-50 dark:bg-amber-500/15"
+          iconColor="text-amber-700 dark:text-amber-400"
         />
       </div>
 
@@ -207,7 +209,7 @@ export default function PimpinanPage() {
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" />
+              <CheckSquare className="h-5 w-5 text-primary dark:text-orange-400" aria-hidden="true" />
               Rincian Kesiapan Aset
             </CardTitle>
             <div className="flex flex-wrap gap-1">

@@ -27,17 +27,17 @@ export default function GlobalError({
 
   return (
     <html lang="id">
-      <body className="flex min-h-screen items-center justify-center bg-slate-50 px-4 font-sans text-slate-800">
+      <body className="flex min-h-screen items-center justify-center bg-slate-50 px-4 font-sans text-slate-800 dark:bg-slate-900 dark:text-slate-100">
         <main
           role="alert"
-          className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm"
+          className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800"
         >
-          <h1 className="text-xl font-bold text-slate-900">Gangguan Aplikasi SIAP SAR</h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Gangguan Aplikasi SIAP SAR</h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             Terjadi kesalahan tak terduga pada aplikasi. Silakan coba muat ulang halaman.
           </p>
           {error.digest && (
-            <p className="mt-2 font-mono text-xs text-slate-600">Kode Referensi: {error.digest}</p>
+            <p className="mt-2 font-mono text-xs text-slate-600 dark:text-slate-400">Kode Referensi: {error.digest}</p>
           )}
           <div className="mt-5 flex justify-center gap-3">
             <button

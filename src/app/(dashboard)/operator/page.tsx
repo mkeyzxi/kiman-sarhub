@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Ship,
+  Anchor,
   FileText,
   ClipboardCheck,
   CheckCircle2,
@@ -1351,7 +1352,7 @@ export default function OperatorPage() {
   // `armada` menentukan tab mana yang terlihat untuk tiap jenis armada
   const tabs = [
     { id: "rib" as const, label: "Jurnal RIB", icon: Ship, armada: ["Kapal"] },
-    { id: "kapal" as const, label: "Logbook Kapal", icon: ClipboardCheck, armada: ["Kapal"] },
+    { id: "kapal" as const, label: "Logbook Kapal", icon: Anchor, armada: ["Kapal"] },
     { id: "mobil" as const, label: "Logbook Mobil", icon: Car, armada: ["Mobil"] },
     { id: "motor" as const, label: "Logbook Motor", icon: Bike, armada: ["Motor"] },
   ];
@@ -1389,8 +1390,8 @@ export default function OperatorPage() {
           <KondisiArmadaCard
             judul="Kendaraan Darat (Mobil & Motor)"
             icon={armadaFilter === "Motor" ? Bike : Car}
-            iconBg="bg-emerald-50"
-            iconColor="text-emerald-600"
+            iconBg="bg-emerald-50 dark:bg-emerald-500/15"
+            iconColor="text-emerald-700 dark:text-emerald-400"
             units={unitDarat}
             subtitle="Siap operasional & kondisi saat ini"
           />
@@ -1399,8 +1400,8 @@ export default function OperatorPage() {
           <KondisiArmadaCard
             judul="Armada Air (RIB & Perahu Karet)"
             icon={Ship}
-            iconBg="bg-blue-50"
-            iconColor="text-blue-600"
+            iconBg="bg-blue-50 dark:bg-blue-500/15"
+            iconColor="text-blue-700 dark:text-blue-400"
             units={unitAir}
             subtitle="RIB 9M & 12M + mesin outboard"
           />
@@ -1411,8 +1412,8 @@ export default function OperatorPage() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
-              <Wrench className="h-5 w-5 text-amber-600" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-500/15">
+              <Wrench className="h-5 w-5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
             </span>
             Perlu Perawatan
             <Badge variant="warning" className="ml-auto text-xs">
