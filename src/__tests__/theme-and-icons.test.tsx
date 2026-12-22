@@ -23,6 +23,15 @@ describe('Theme dark/light styling & icon uniqueness', () => {
     }
   })
 
+  it('RootLayout memakai next/script strategy beforeInteractive agar bebas error React 19', () => {
+    const layoutPath = path.join(process.cwd(), 'src', 'app', 'layout.tsx')
+    const layout = fs.readFileSync(layoutPath, 'utf8')
+
+    expect(layout).toContain('import Script from "next/script"')
+    expect(layout).toContain('strategy="beforeInteractive"')
+    expect(layout).not.toMatch(/<head>[\s\S]*<script/)
+  })
+
   it('ThemeToggle menampilkan ikon Moon saat lightmode dan Sun berwarna amber saat darkmode', () => {
     localStorage.setItem('app-theme', 'light')
     const {container} = render(
