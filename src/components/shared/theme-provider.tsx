@@ -1,6 +1,17 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type Theme = "light" | "dark";
 
@@ -22,25 +33,31 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Lazy initializer: read stored theme on client (SSR stays "light" to
-  // avoid hydration mismatch; the inline <script> in layout.tsx already
-  // applies the class before React hydrates).
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === "undefined") return "light";
-    const stored = localStorage.getItem("app-theme") as Theme | null;
-    if (stored === "light" || stored === "dark") return stored;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  // SSR & render pertama tetap deterministik ("light") agar bebas hydration mismatch;
+  // useLayoutEffect langsung menyinkronkan kelas `.dark` sebelum paint pertama.
+  const [theme, setTheme] = useState<Theme>("light");
 
-  // Apply theme to document — runs on every theme change and on mount.
-  useEffect(() => {
-    applyThemeClass(theme);
-  }, [theme]);
+  useIsomorphicLayoutEffect(() => {
+    const stored = localStorage.getItem("app-theme") as Theme | null;
+    const resolved: Theme =
+      stored === "light" || stored === "dark"
+        ? stored
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+    applyThemeClass(resolved);
+    if (resolved !== "light") {
+      queueMicrotask(() => {
+        setTheme(resolved);
+      });
+    }
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const newTheme = current === "light" ? "dark" : "light";
       localStorage.setItem("app-theme", newTheme);
+      applyThemeClass(newTheme);
       return newTheme;
     });
   }, []);

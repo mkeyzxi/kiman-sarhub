@@ -63,10 +63,10 @@ import {
 // ─── Kartu Penanggung Jawab (monitor alur kerusakan) ─────────────────────────
 function KartuPJItem({ card }: { card: KartuPJ }) {
   const warnaBadge: Record<string, string> = {
-    slate: "bg-slate-100 text-slate-600",
-    blue: "bg-blue-50 text-blue-700",
-    amber: "bg-amber-50 text-amber-700",
-    emerald: "bg-emerald-50 text-emerald-700",
+    slate: "bg-slate-100 text-slate-700 dark:bg-slate-700/80 dark:text-slate-200",
+    blue: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+    amber: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+    emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
   };
   const inisial = card.nama
     .split(" ")
@@ -82,46 +82,65 @@ function KartuPJItem({ card }: { card: KartuPJ }) {
   const tiketHref = card.tiket ? `/bmn/maintenance/${card.tiket.id}` : null;
 
   return (
-    <div className="sm:p-2 sm:rounded-sm sm:bg-slate-50">
+    <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-800">
       <div className="flex items-start gap-3">
-        <div className="relative">
-          <div className="h-10 w-10 rounded-full bg-primary-light text-primary font-semibold flex items-center justify-center text-sm">
+        <div className="relative shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light text-sm font-semibold text-primary dark:bg-orange-500/15 dark:text-orange-400">
             {inisial || "?"}
           </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-slate-800 truncate">{card.nama}</p>
-          <p className="text-xs text-slate-500">NIP {card.nip}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+            {card.nama}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            NIP {card.nip}
+          </p>
         </div>
         <span
           className={cn(
-            "text-[10px] font-medium px-2 py-1 rounded-full whitespace-nowrap",
+            "whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium",
             warnaBadge[card.warnaTahap]
-          )} >
+          )}
+        >
           {card.labelTahap}
         </span>
       </div>
 
       {/* Aset yang dimonitor */}
-      <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 p-1.5">
-        <div className="flex items-center gap-1 min-w-0">
-          <span className="text-xs text-slate-400 font-mono">{card.aset.kode}</span>
-          <span className="text-sm text-slate-700 truncate" title={card.aset.nama}>
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2 dark:border-slate-700/70 dark:bg-slate-900/60">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">
+            {card.aset.kode}
+          </span>
+          <span
+            className="truncate text-sm font-medium text-slate-700 dark:text-slate-200"
+            title={card.aset.nama}
+          >
             {card.aset.nama}
           </span>
           {labelModelAset(card.aset) && (
-            <span className="text-xs text-slate-400 truncate hidden sm:inline">
+            <span className="hidden truncate text-xs text-slate-500 sm:inline dark:text-slate-400">
               · {labelModelAset(card.aset)}
             </span>
           )}
         </div>
-        <Badge variant={card.aset.status === "Rusak Ringan" ? "warning" : card.aset.status === "Rusak Berat" ? "danger" : "outline"} className="text-[10px]">
+        <Badge
+          variant={
+            card.aset.status === "Rusak Ringan"
+              ? "warning"
+              : card.aset.status === "Rusak Berat"
+                ? "danger"
+                : "outline"
+          }
+          className="shrink-0 text-[10px]"
+        >
           {card.aset.status}
         </Badge>
       </div>
 
       {/* Progress 5 step */}
-      <div className="mt-2 flex items-center gap-1.5">
+      <div className="mt-2.5 flex items-center gap-1.5">
         {Array.from({ length: totalTahap }).map((_, i) => (
           <div
             key={i}
@@ -130,35 +149,48 @@ function KartuPJItem({ card }: { card: KartuPJ }) {
               "h-1.5 flex-1 rounded-full",
               i <= tercapai
                 ? card.warnaTahap === "emerald"
-                  ? "bg-emerald-500"
+                  ? "bg-emerald-500 dark:bg-emerald-400"
                   : card.warnaTahap === "amber"
-                    ? "bg-amber-500"
-                    : "bg-blue-500"
-                : "bg-slate-200"
-            )}>
-          </div>
+                    ? "bg-amber-500 dark:bg-amber-400"
+                    : card.warnaTahap === "slate"
+                      ? "bg-slate-400 dark:bg-slate-500"
+                      : "bg-blue-500 dark:bg-blue-400"
+                : "bg-slate-200 dark:bg-slate-700"
+            )}
+          />
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-[10px] text-slate-400">
+      <div className="mt-1.5 flex justify-between text-[10px] text-slate-500 dark:text-slate-400">
         <span>Laporan</span>
         <span>Perbaikan</span>
       </div>
 
       {/* Tiket terkait */}
       {tiketHref && (
-        <Link href={tiketHref} className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 p-2 hover:border-primary/50 transition-colors">
-          <div className="flex items-center gap-2 min-w-0">
-            <Wrench className="h-3.5 w-3.5 text-primary shrink-0" />
+        <Link
+          href={tiketHref}
+          className="mt-2.5 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/70 p-2 transition-colors hover:border-primary/50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-orange-400/60"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <Wrench className="h-3.5 w-3.5 shrink-0 text-primary dark:text-orange-400" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-700 truncate">
+              <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
                 {card.tiket?.judul}
               </p>
-              <p className="text-[10px] text-slate-400">Tiket {card.tiket?.id}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                Tiket {card.tiket?.id}
+              </p>
             </div>
           </div>
           <Badge
-            variant={card.tiket?.status === "Selesai" ? "success" : card.tiket?.status === "Diproses" ? "warning" : "outline"}
-            className="text-[10px] shrink-0"
+            variant={
+              card.tiket?.status === "Selesai"
+                ? "success"
+                : card.tiket?.status === "Diproses"
+                  ? "warning"
+                  : "outline"
+            }
+            className="shrink-0 text-[10px]"
           >
             {card.tiket?.status}
           </Badge>
@@ -166,23 +198,27 @@ function KartuPJItem({ card }: { card: KartuPJ }) {
       )}
 
       {/* Status akhir */}
-      <div className="mt-2 flex items-center gap-2 text-xs">
+      <div className="mt-2.5 flex items-center gap-2 text-xs">
         {card.perbaikanSelesai ? (
           <>
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            <span className="text-emerald-700">Perbaikan selesai — siap operasional</span>
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <span className="text-emerald-700 dark:text-emerald-300">
+              Perbaikan selesai — siap operasional
+            </span>
           </>
         ) : card.tiket ? (
           <>
-            <Loader2 className="h-3.5 w-3.5 text-amber-600" />
-            <span className="text-amber-700">
+            <Loader2 className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <span className="text-amber-700 dark:text-amber-300">
               Perbaikan {card.tiket.status.toLowerCase()}
             </span>
           </>
         ) : (
           <>
-            <Clock className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-slate-500">Menunggu tindak lanjut alur</span>
+            <Clock className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <span className="text-slate-600 dark:text-slate-400">
+              Menunggu tindak lanjut alur
+            </span>
           </>
         )}
       </div>
@@ -208,6 +244,12 @@ export default function ChecklistPerawatanPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   /** Token pemicu scroll ke tabel setelah kartu statistik diklik. */
   const [tokenScroll, setTokenScroll] = useState(0);
+  /**
+   * Mode tampilan (khusus user yang menjadi PJ aset):
+   * - "pj" = Fokus PJ Saya (hanya kendaraan PJ & checklist milik user)
+   * - "semua" = Lihat Semua (seluruh armada, seluruh kartu alur, & seluruh checklist)
+   */
+  const [mode, setMode] = useState<"pj" | "semua">("pj");
 
   // Modal konfirmasi hapus + state proses (untuk mencegah klik dobel).
   const [hapusTarget, setHapusTarget] = useState<ChecklistHarian | null>(null);
@@ -226,6 +268,7 @@ export default function ChecklistPerawatanPage() {
   // Kartu monitor alur kerusakan per penanggung jawab (independen dari gate
   // loading checklist supaya tetap tampil saat data checklist sudah siap).
   const carduPJ = useKartuPenanggungJawab();
+
   /**
    * Kartu alur milik user yang sedang login — hook `useKartuPenanggungJawab`
    * mengambil data SEMUA penanggung jawab (dipakai juga halaman lain), jadi
@@ -235,11 +278,15 @@ export default function ChecklistPerawatanPage() {
    */
   const kartuSaya = useMemo(
     () =>
-      ses.id
-        ? carduPJ.data.filter((card) => card.nip === ses.id)
-        : [],
-    [carduPJ.data, ses.id]
+      carduPJ.data.filter((card) => card.nip === ses.nip),
+    [carduPJ.data, ses.nip]
   );
+
+  /** Apakah user login adalah PJ aset (milik kendaraan yang diwaspennya) */
+  const userAdalahPJ = useMemo(() => {
+    if (ses.role === "ADMIN_IT" || ses.role === "PENGELOLA_BMN") return false;
+    return asetRef.data.some((a) => a.penanggungJawab === ses.nip);
+  }, [asetRef.data, ses.nip, ses.role]);
 
   /**
    * Peta asetId → Penanggung Jawab (NIP) — dipakai menentukan apakah user
@@ -323,9 +370,16 @@ export default function ChecklistPerawatanPage() {
     [hitungRusak, baStatus]
   );
 
+  /**
+   * Mode efektif: user bukan PJ (operator umum, akuntor, Admin IT, Pengelola BMN)
+   * otomatis melihat seluruh data ("semua"); hanya PJ yang bisa toggle
+   * antara fokus PJ atau memantau seluruh kendaraan.
+   */
+  const modeAktif: "pj" | "semua" = userAdalahPJ ? mode : "semua";
+
   // Filter dengan debounced search - hitung sebelum early return
   const filteredChecklist = useMemo(() => {
-    return checklistHarianList.filter((item) => {
+    let checklistFiltered = checklistHarianList.filter((item) => {
       const q = debouncedSearch.toLowerCase().trim();
       
       // Pencarian: Unit, Nama Pemeriksa, atau Nama Referensi Unit
@@ -345,7 +399,19 @@ export default function ChecklistPerawatanPage() {
       
       return matchSearch && matchStatus && matchJenis;
     });
-  }, [checklistHarianList, debouncedSearch, statusFilter, jenisFilter, referensiUntuk, perluTindakan]);
+    
+    // Mode "pj": saring hanya milik PJ (pemeriksaId user atau aset PJ user).
+    // Mode "semua": tampilkan seluruh checklist kendaraan tanpa pembatasan PJ.
+    if (modeAktif === "pj") {
+      checklistFiltered = checklistFiltered.filter((row) => {
+        const isPemeriksa = row.pemeriksaId === ses.nip;
+        const asetPJ = row.asetId ? pjAsetByRow.get(row.asetId) === ses.nip : false;
+        return isPemeriksa || asetPJ;
+      });
+    }
+    
+    return checklistFiltered;
+  }, [checklistHarianList, debouncedSearch, statusFilter, jenisFilter, modeAktif, referensiUntuk, perluTindakan, pjAsetByRow, ses.nip]);
 
   // Urutkan data checklist TERFILTER: terbaru (desc) atau terlama (asc) berdasarkan tanggal
   const sortedChecklist = useMemo(() => {
@@ -370,11 +436,11 @@ export default function ChecklistPerawatanPage() {
     return sortedChecklist.slice(pagination.startIndex, pagination.endIndex);
   }, [sortedChecklist, pagination.startIndex, pagination.endIndex]);
 
-  // Jika filter berubah, reset ke halaman pertama agar hasil langsung terlihat
+  // Jika filter atau mode berubah, reset ke halaman pertama agar hasil langsung terlihat
   useEffect(() => {
     pagination.goToPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, statusFilter, jenisFilter]);
+  }, [debouncedSearch, statusFilter, jenisFilter, mode]);
 
   /**
    * Draft milik user yang sedang login — dihitung langsung saat render
@@ -503,17 +569,34 @@ export default function ChecklistPerawatanPage() {
     );
   }
 
-  const totalChecklist = checklistHarianList.length;
-  const checklistLengkap = checklistHarianList.filter((c) => c.status === "Lengkap").length;
-  const checklistBelumLengkap = checklistHarianList.filter((c) => c.status === "Belum Lengkap").length;
-  const checklistPerluTindakan = checklistHarianList.filter((c) => perluTindakan(c)).length;
+  // Filter checklist berdasarkan mode tampil untuk statistik
+  // - "pj": hanya data milik PJ user
+  // - "semua": tampilkan seluruh checklist kendaraan secara lengkap
+  const checklistModeFilter =
+    modeAktif === "pj"
+      ? checklistHarianList.filter((row) => {
+          const isPemeriksa = row.pemeriksaId === ses.nip;
+          const asetPJ = row.asetId ? pjAsetByRow.get(row.asetId) === ses.nip : false;
+          return isPemeriksa || asetPJ;
+        })
+      : checklistHarianList;
+
+  const gantiMode = (nextMode: "pj" | "semua") => {
+    setMode(nextMode);
+    pagination.goToPage(1);
+  };
+
+  const totalChecklist = checklistModeFilter.length;
+  const checklistLengkap = checklistModeFilter.filter((c) => c.status === "Lengkap").length;
+  const checklistBelumLengkap = checklistModeFilter.filter((c) => c.status === "Belum Lengkap").length;
+  const checklistPerluTindakan = checklistModeFilter.filter((c) => perluTindakan(c)).length;
   // "Minggu ini" dihitung nyata dari database: sejak Senin pekan berjalan.
   const sekarang = new Date();
   const geserKeSenin = (sekarang.getDay() + 6) % 7; // Senin = 0 … Minggu = 6
   const hariSenin = new Date(sekarang);
   hariSenin.setDate(hariSenin.getDate() - geserKeSenin);
   const awalMinggu = hariSenin.toISOString().slice(0, 10);
-  const checklistMingguIni = checklistHarianList.filter(
+  const checklistMingguIni = checklistModeFilter.filter(
     (c) => c.tanggal && c.tanggal >= awalMinggu
   ).length;
 
@@ -527,8 +610,38 @@ export default function ChecklistPerawatanPage() {
             Pemeriksaan harian dan perawatan unit SAR
           </p>
         </div>
-        {!bolehBuatChecklist && (<Badge variant="outline" className="self-start">Pengisian hanya oleh operator lapangan & akun kantor</Badge>)}
-        <div>
+
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {/* Toggle Fokus PJ vs Lihat Semua — khusus user PJ */}
+          {userAdalahPJ && (
+            <div
+              role="group"
+              aria-label="Mode tampilan kendaraan"
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800"
+            >
+              <Button
+                variant={modeAktif === "pj" ? "primary" : "ghost"}
+                size="sm"
+                onClick={() => gantiMode("pj")}
+                className="h-7 px-2.5 text-xs"
+                aria-pressed={modeAktif === "pj"}
+                title="Fokus ke kendaraan yang Anda tanggung jawabkan"
+              >
+                Fokus PJ Saya
+              </Button>
+              <Button
+                variant={modeAktif === "semua" ? "primary" : "ghost"}
+                size="sm"
+                onClick={() => gantiMode("semua")}
+                className="h-7 px-2.5 text-xs"
+                aria-pressed={modeAktif === "semua"}
+                title="Lihat seluruh checklist & kartu pemantauan semua kendaraan"
+              >
+                Lihat Semua
+              </Button>
+            </div>
+          )}
+
           {bolehBuatChecklist ? (
             <>
               <Link href="/operator/checklist/buat">
@@ -692,16 +805,28 @@ export default function ChecklistPerawatanPage() {
         })}
       </div>
 
-      {/* Kartu monitor alur kerusakan — hanya milik user yang login */}
+      {/* Kartu monitor alur kerusakan — berdasarkan mode tampil */}
       <div className="sm:space-y-3 space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="sm:text-sm font-semibold text-slate-800">
             Monitor Alur Kerusakan Kendaraan
           </h2>
           <div className="flex items-center gap-2">
-            {kartuSaya.length > 0 && (
+            {modeAktif === "pj" ? (
+              // Mode PJ: tampilkan hanya kartu milik user login
+              kartuSaya.length > 0 ? (
+                <Badge variant="outline" className="text-xs">
+                  {kartuSaya.length} alur milik Anda terpantau
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-xs text-slate-500">
+                  Tidak ada alur kerusakan untuk ditampilkan
+                </Badge>
+              )
+            ) : (
+              // Mode Semua: tampilkan seluruh kartu PJ dari database
               <Badge variant="outline" className="text-xs">
-                {kartuSaya.length} alur milik Anda terpantau
+                {carduPJ.data.length} total alur terpantau
               </Badge>
             )}
             <Button
@@ -718,7 +843,7 @@ export default function ChecklistPerawatanPage() {
         </div>
 
         {carduPJ.loading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <KartuPJSkeleton />
             <KartuPJSkeleton />
           </div>
@@ -728,16 +853,32 @@ export default function ChecklistPerawatanPage() {
             onRetry={carduPJ.refetch}
             label="Gagal memuat status penanggung jawab dari database"
           />
-        ) : kartuSaya.length === 0 ? (
-          <div className="sm:p-2 sm:rounded-sm sm:bg-slate-50">
+        ) : modeAktif === "pj" ? (
+          // Mode PJ: hanya kartu milik user
+          kartuSaya.length === 0 ? (
+            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+              <p className="text-sm text-slate-500">
+                Belum ada alur kerusakan atas nama Anda — semua aset yang Anda
+                tanggung jawabkan dalam kondisi siap operasional.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {kartuSaya.map((card) => (
+                <KartuPJItem key={card.nip} card={card} />
+              ))}
+            </div>
+          )
+        ) : carduPJ.data.length === 0 ? (
+          <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
             <p className="text-sm text-slate-500">
-              Belum ada alur kerusakan atas nama Anda — semua aset yang Anda
-              tanggung jawabkan dalam kondisi siap operasional.
+              Belum ada alur kerusakan kendaraan yang tercatat saat ini — semua armada dalam kondisi siap operasional.
             </p>
           </div>
         ) : (
-          <div className="sm:grid sm:grid-cols-2 sm:grid-cols-3 gap-3 grid grid-cols-1">
-            {kartuSaya.map((card) => (
+          // Mode Semua: tampilkan seluruh carduPJ.data untuk semua kendaraan/PJ
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {carduPJ.data.map((card) => (
               <KartuPJItem key={card.nip} card={card} />
             ))}
           </div>
@@ -970,20 +1111,26 @@ export default function ChecklistPerawatanPage() {
                   );
                 }
                 const status = baStatus(row);
+                const bolehTindakBA =
+                  ses.role === "OPERATOR_LAPANGAN" &&
+                  !!row.asetId &&
+                  pjAsetByRow.get(row.asetId) === ses.nip;
                 if (status === null) {
-                  // Belum ada BA sama sekali → tandai "Belum Dibuat" + tombol
-                  // langsung ke halaman BA supaya operator bisa buat.
+                  // Belum ada BA sama sekali → tampilkan "Belum Dibuat"
+                  // dan link aksi khusus bagi PJ kendaraan terkait.
                   return (
                     <div className="flex flex-col items-center gap-1">
                       <Badge variant="danger" className="text-xs">
                         Belum Dibuat
                       </Badge>
-                      <Link
-                        href={`/operator/checklist/${row.id}/berita-acara`}
-                        className="text-[11px] font-medium text-primary hover:underline"
-                      >
-                        Buat sekarang
-                      </Link>
+                      {bolehTindakBA && (
+                        <Link
+                          href={`/operator/checklist/${row.id}/berita-acara`}
+                          className="text-[11px] font-medium text-primary hover:underline"
+                        >
+                          Buat sekarang
+                        </Link>
+                      )}
                     </div>
                   );
                 }
@@ -1001,7 +1148,7 @@ export default function ChecklistPerawatanPage() {
                     <Badge variant={variant} className="text-xs">
                       {status}
                     </Badge>
-                    {status === "Draf" && (
+                    {status === "Draf" && bolehTindakBA && (
                       <Link
                         href={`/operator/checklist/${row.id}/berita-acara`}
                         className="text-[11px] font-medium text-primary hover:underline"

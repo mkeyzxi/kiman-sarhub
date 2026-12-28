@@ -134,11 +134,14 @@ create policy items_manage_admin on public.checklist_items
 
 -- ─── 6. checklist_harian ───────────────────────────────────────────────────--
 -- Operator hanya melihat checklist miliknya sendiri; role lain lihat semua.
+-- Catatan: OPERATOR_LAPANGAN dan AKUNTOR dapat melihat SEMUA checklist untuk
+-- mode "Lihat Semua" di halaman /operator/checklist — read-only transparansi.
+-- INSERT/UPDATE/DELETE tetap terkunci ketat per pemeriksa_id & PJ aset.
 drop policy if exists checklist_select on public.checklist_harian;
 create policy checklist_select on public.checklist_harian
   for select to authenticated
   using (
-    (select public.role_jwt()) in ('ADMIN_IT', 'PENGELOLA_BMN', 'KAKANSAR')
+    (select public.role_jwt()) in ('ADMIN_IT', 'PENGELOLA_BMN', 'KAKANSAR', 'OPERATOR_LAPANGAN', 'AKUNTOR')
     or pemeriksa_id = (select public.nip_jwt())
   );
 
@@ -238,6 +241,10 @@ create policy ba_select on public.berita_acara
   using (
     (select public.role_jwt()) in ('ADMIN_IT', 'PENGELOLA_BMN', 'KAKANSAR')
     or coalesce(pengaju_id, '') in ('', (select public.nip_jwt()))
+    or (
+      (select public.role_jwt()) in ('OPERATOR_LAPANGAN', 'AKUNTOR')
+      and status <> 'Draf'
+    )
   );
 
 drop policy if exists ba_insert on public.berita_acara;
