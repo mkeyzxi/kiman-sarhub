@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 import "react-loading-skeleton/dist/skeleton.css";
 import { PwaRegister } from "@/components/shared/pwa-register";
@@ -110,26 +109,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="h-full font-sans">
-        {/* Theme initialization script to prevent flash of wrong theme */}
-        <Script
-          id="theme-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              ;(function() {
-                try {
-                  var theme = localStorage.getItem('app-theme');
-                  if (!theme || (theme !== 'light' && theme !== 'dark')) {
-                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                  }
-                  document.documentElement.classList.toggle('dark', theme === 'dark');
-                } catch (e) {
-                  console.warn('Theme init failed:', e);
-                }
-              })();
-            `,
-          }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}

@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import React from 'react'
-import {render, screen, fireEvent} from '@testing-library/react'
+import {render, screen, fireEvent, waitFor} from '@testing-library/react'
 import {navGroupsByRole} from '@/config/navigation'
 import {ThemeProvider} from '@/components/shared/theme-provider'
 import {ThemeToggle} from '@/components/shared/theme-toggle'
@@ -23,16 +23,16 @@ describe('Theme dark/light styling & icon uniqueness', () => {
     }
   })
 
-  it('RootLayout memakai next/script strategy beforeInteractive agar bebas error React 19', () => {
+  it('RootLayout bebas script eksekusi sehingga aman dari error React 19 client render', () => {
     const layoutPath = path.join(process.cwd(), 'src', 'app', 'layout.tsx')
     const layout = fs.readFileSync(layoutPath, 'utf8')
 
-    expect(layout).toContain('import Script from "next/script"')
-    expect(layout).toContain('strategy="beforeInteractive"')
-    expect(layout).not.toMatch(/<head>[\s\S]*<script/)
+    expect(layout).not.toContain('strategy="beforeInteractive"')
+    expect(layout).not.toMatch(/<script(?![^>]*application\/ld\+json)/)
+    expect(layout).toContain('type="application/ld+json"')
   })
 
-  it('ThemeToggle menampilkan ikon Moon saat lightmode dan Sun berwarna amber saat darkmode', () => {
+  it('ThemeToggle menampilkan ikon Moon saat lightmode dan Sun berwarna amber saat darkmode', async () => {
     localStorage.setItem('app-theme', 'light')
     const {container} = render(
       <ThemeProvider>
@@ -44,8 +44,26 @@ describe('Theme dark/light styling & icon uniqueness', () => {
     expect(btn.getAttribute('aria-label')).toContain('Mode terang aktif')
 
     fireEvent.click(btn)
-    expect(btn.getAttribute('aria-label')).toContain('Mode gelap aktif')
+    await waitFor(() => {
+      expect(btn.getAttribute('aria-label')).toContain('Mode gelap aktif')
+    })
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
     const svg = container.querySelector('svg')
     expect(svg?.className.baseVal || svg?.getAttribute('class')).toContain('text-amber-400')
+  })
+
+  it('ThemeProvider menerapkan kelas dark saat localStorage app-theme bernilai dark', async () => {
+    document.documentElement.classList.remove('dark')
+    localStorage.setItem('app-theme', 'dark')
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    )
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+      expect(screen.getByRole('button').getAttribute('aria-label')).toContain('Mode gelap aktif')
+    })
   })
 })
